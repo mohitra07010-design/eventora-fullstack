@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVENTORA — Full-Stack Hospitality & Event Operations Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#070D19',
+              900: '#0B132B',
+              800: '#1C2541',
+              700: '#2A365B',
+            },
+            gold: {
+              400: '#E2C06D',
+              500: '#C9A24B',
+              600: '#B08A36',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback, createContext, useContext } = React;
+
+    // =========================================================================
+    // 1. CRISP INLINE SVG ICONS (Zero external icon library dependency)
+    // =========================================================================
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const icons = {
+        dashboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />,
+        calendarCheck: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm4-6l2 2 4-4" />,
+        calendar: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />,
+        store: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6" />,
+        package: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />,
+        wrench: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />,
+        chart: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 20V10M12 20V4M6 20v-6" />,
+        settings: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z" />,
+        utensils: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20m14-15v15m0-15c-2.2 0-4 1.8-4 4v4h4" />,
+        book: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />,
+        calculator: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />,
+        clipboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />,
+        logout: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />,
+        menu: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />,
+        x: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />,
+        database: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />,
+        trash: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />,
+        plus: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />,
+        edit: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />,
+        search: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />,
+        alert: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />,
+        check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />,
+        checkCircle: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        star: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />,
+        building: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />,
+        users: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />,
+        external: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />,
+        chevLeft: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />,
+        chevRight: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />,
+        history: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        folder: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />,
+        shield: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />,
+        sparkles: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />,
+      };
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {icons[name] || icons.dashboard}
+        </svg>
+      );
+    };
+
+    // =========================================================================
+    // 2. REUSABLE FINANCIAL & OPERATIONAL CALCULATION UTILITIES
+    // =========================================================================
+    function formatCurrency(amount) {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      }).format(num);
+    }
+
+    function formatCurrencyExact(amount) {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(num);
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return 'N/A';
+      const [y, m, d] = dateStr.split('-');
+      if (!y || !m || !d) return dateStr;
+      const date = new Date(Number(y), Number(m) - 1, Number(d));
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function calculateBookingFinancials({
+      guestCount,
+      venueRentalFee = 0,
+      sellingPricePerGuest = 0,
+      foodCostPerGuest = 0,
+      otherExpenses = 0,
+      advancePaid = 0,
+    }) {
+      const guests = Math.max(0, Number(guestCount) || 0);
+      const rental = Number(venueRentalFee) || 0;
+      const pricePerGuest = Number(sellingPricePerGuest) || 0;
+      const costPerGuest = Number(foodCostPerGuest) || 0;
+      const fixedExp = Number(otherExpenses) || 0;
+      const advance = Number(advancePaid) || 0;
+
+      const cateringRevenue = guests * pricePerGuest;
+      const totalRevenue = rental + cateringRevenue;
+      const foodExpenses = guests * costPerGuest;
+      const totalExpenses = foodExpenses + fixedExp;
+      const profit = totalRevenue - totalExpenses;
+      const profitMargin = totalRevenue > 0 ? (profit / totalRevenue) * 100 : 0;
+      const remainingPayment = Math.max(0, totalRevenue - advance);
+
+      return {
+        guestCount: guests,
+        venueRentalFee: rental,
+        sellingPricePerGuest: pricePerGuest,
+        foodCostPerGuest: costPerGuest,
+        cateringRevenue,
+        totalRevenue,
+        foodExpenses,
+        otherExpenses: fixedExp,
+        totalExpenses,
+        profit,
+        profitMargin,
+        advancePaid: advance,
+        remainingPayment,
+      };
+    }
+
+    function compareGuestModification(originalSnapshot, updatedBooking, inventory = []) {
+      const orig = originalSnapshot || calculateBookingFinancials(updatedBooking);
+      const curr = calculateBookingFinancials(updatedBooking);
+
+      const additionalGuests = curr.guestCount - orig.guestCount;
+      const revenueDelta = curr.totalRevenue - orig.totalRevenue;
+      const foodExpenseDelta = curr.foodExpenses - orig.foodExpenses;
+      const profitDelta = curr.profit - orig.profit;
+      const marginDelta = curr.profitMargin - orig.profitMargin;
+
+      const inventoryImpacts = inventory.map((item) => {
+        const perGuestRatio = Number(item.perGuestUsage) || 0.15;
+        const additionalRequired = Math.max(0, additionalGuests * perGuestRatio);
+        const totalProjectedNeed = curr.guestCount * perGuestRatio;
+        const isInsufficient = additionalGuests > 0 && Number(item.availableQty) < additionalRequired;
+        return {
+          id: item.id,
+          name: item.name,
+          unit: item.unit,
+          availableQty: Number(item.availableQty) || 0,
+          additionalRequired: Number(additionalRequired.toFixed(2)),
+          totalProjectedNeed: Number(totalProjectedNeed.toFixed(2)),
+          isInsufficient,
+        };
+      });
+
+      const insufficientItems = inventoryImpacts.filter((i) => i.isInsufficient);
+      const isLoss = curr.profit < 0;
+      const isMarginDropSevere = marginDelta < -5;
+
+      return {
+        original: orig,
+        updated: curr,
+        additionalGuests,
+        revenueDelta,
+        foodExpenseDelta,
+        profitDelta,
+        marginDelta,
+        inventoryImpacts,
+        insufficientItems,
+        isLoss,
+        isMarginDropSevere,
+        hasWarnings: isLoss || insufficientItems.length > 0 || isMarginDropSevere,
+      };
+    }
+
+    function calculateCateringProfitability({
+      guestCount = 0,
+      sellingPricePerGuest = 0,
+      foodCostPerGuest = 0,
+      transportCost = 0,
+      labourCost = 0,
+      equipmentCost = 0,
+      otherCost = 0,
+    }) {
+      const guests = Math.max(0, Number(guestCount) || 0);
+      const price = Math.max(0, Number(sellingPricePerGuest) || 0);
+      const cost = Math.max(0, Number(foodCostPerGuest) || 0);
+
+      const totalRevenue = guests * price;
+      const totalFoodCost = guests * cost;
+      const additionalExpenses =
+        (Number(transportCost) || 0) +
+        (Number(labourCost) || 0) +
+        (Number(equipmentCost) || 0) +
+        (Number(otherCost) || 0);
+
+      const grossProfit = totalRevenue - totalFoodCost - additionalExpenses;
+      const profitMargin = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+
+      return {
+        guestCount: guests,
+        sellingPricePerGuest: price,
+        foodCostPerGuest: cost,
+        totalRevenue,
+        totalFoodCost,
+        additionalExpenses,
+        grossProfit,
+        profitMargin,
+      };
+    }
+
+    // =========================================================================
+    // 3. SAMPLE DIRECTORY & EXPLICIT DEMO DATASET
+    // =========================================================================
+    const SAMPLE_VENDOR_DIRECTORY = [
+      { id: 'sample-v-1', name: 'Royal Heritage Catering Co.', category: 'Catering services', contactPerson: 'Vikram Rathore', phone: '+1 (555) 234-8890', email: 'events@royalheritagecatering.example', rateInfo: '₹42 / guest', rating: 4.9, shortlisted: true, isSample: true },
+      { id: 'sample-v-2', name: 'Pulse Acoustic & DJ Collective', category: 'DJ services', contactPerson: 'Marcus Vance', phone: '+1 (555) 891-3302', email: 'bookings@pulsedj.example', rateInfo: '₹1,200 / event', rating: 4.8, shortlisted: true, isSample: true },
+      { id: 'sample-v-3', name: 'Lumiere Architectural Lighting', category: 'Lighting providers', contactPerson: 'Elena Rostova', phone: '+1 (555) 442-1190', email: 'studio@lumierelight.example', rateInfo: '₹950 / setup', rating: 4.7, shortlisted: false, isSample: true },
+      { id: 'sample-v-4', name: 'Botanica & Silk Event Decor', category: 'Decoration providers', contactPerson: 'Sophia Chen', phone: '+1 (555) 673-9021', email: 'design@botanicadecor.example', rateInfo: '₹2,400 / package', rating: 4.9, shortlisted: true, isSample: true },
+      { id: 'sample-v-5', name: 'Apex Sound & Line-Array Systems', category: 'Sound and microphone providers', contactPerson: 'David Miller', phone: '+1 (555) 319-7745', email: 'tech@apexsound.example', rateInfo: '₹750 / event', rating: 4.6, shortlisted: false, isSample: true },
+      { id: 'sample-v-6', name: 'Pristine Venue Care & Sanitation', category: 'Cleaning services', contactPerson: 'Maria Gomez', phone: '+1 (555) 780-5512', email: 'dispatch@pristinecare.example', rateInfo: '₹450 / shift', rating: 4.8, shortlisted: false, isSample: true },
+    ];
+
+    const DEFAULT_VENUES = [
+      { id: 'venue-grand-ballroom', name: 'The Sovereign Grand Ballroom', type: 'Banquet Hall', capacity: 450, baseRate: 4500, amenities: ['Crystal Chandeliers', 'Bridal Suite', 'Acoustic Wall Panels', 'Valet Access'], description: 'Column-free luxury indoor banquet hall ideal for weddings, galas, and corporate summits.' },
+      { id: 'venue-emerald-garden', name: 'Emerald Pavilion & Lawn', type: 'Garden', capacity: 600, baseRate: 5200, amenities: ['Manicured Botanical Lawn', 'Covered Glass Gazebo', 'Outdoor Bar Deck', 'Ambient Path Lighting'], description: 'Expansive open-air garden estate surrounded by heritage palms and evening fountain displays.' },
+      { id: 'venue-aurelia-hall', name: 'Aurelia Executive Hall', type: 'Banquet Hall', capacity: 200, baseRate: 2400, amenities: ['Built-in Stage', '4K Projection Rig', 'Private Lounge', 'Dedicated Prep Kitchen'], description: 'Intimate mid-sized banquet hall tailored for milestone receptions, engagements, and conferences.' },
+    ];
+
+    function buildDemoDatasetForRole(role, userId) {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const fmt = (year, monthIdx, day) => {
+        const d = new Date(year, monthIdx, day);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+
+      const b1Orig = calculateBookingFinancials({ guestCount: 250, venueRentalFee: 4500, sellingPricePerGuest: 65, foodCostPerGuest: 28, otherExpenses: 2200, advancePaid: 12000 });
+      const b1Curr = calculateBookingFinancials({ guestCount: 285, venueRentalFee: 4500, sellingPricePerGuest: 65, foodCostPerGuest: 28, otherExpenses: 2200, advancePaid: 12000 });
+      const b2Orig = calculateBookingFinancials({ guestCount: 320, venueRentalFee: 5200, sellingPricePerGuest: 70, foodCostPerGuest: 30, otherExpenses: 2800, advancePaid: 15000 });
+      const b2Curr = calculateBookingFinancials({ guestCount: 240, venueRentalFee: 5200, sellingPricePerGuest: 70, foodCostPerGuest: 30, otherExpenses: 2800, advancePaid: 15000 });
+      const b3Fin = calculateBookingFinancials({ guestCount: 180, venueRentalFee: 2400, sellingPricePerGuest: 58, foodCostPerGuest: 24, otherExpenses: 1400, advancePaid: 12840 });
+      const b4Fin = calculateBookingFinancials({ guestCount: 400, venueRentalFee: 5200, sellingPricePerGuest: 75, foodCostPerGuest: 32, otherExpenses: 3500, advancePaid: 35200 });
+      const b5Fin = calculateBookingFinancials({ guestCount: 220, venueRentalFee: 4500, sellingPricePerGuest: 62, foodCostPerGuest: 26, otherExpenses: 1900, advancePaid: 8000 });
+
+      return {
+        bookings: [
+          { id: 'demo-bk-101', ownerId: userId, isDemo: true, customerName: 'Aarav & Meera Kapoor', customerPhone: '+1 (555) 901-2234', customerEmail: 'kapoor.wedding@example.com', eventType: 'Royal Wedding Reception', venueId: 'venue-grand-ballroom', venueName: 'The Sovereign Grand Ballroom', timeSlot: 'Evening (6:00 PM - 12:00 AM)', bookingDate: fmt(y, m - 1, 10), eventDate: fmt(y, m, 18), status: 'Confirmed', guestCount: 285, venueRentalFee: 4500, sellingPricePerGuest: 65, foodCostPerGuest: 28, otherExpenses: 2200, advancePaid: 12000, ...b1Curr, originalSnapshot: b1Orig, assignedVendors: ['sample-v-1', 'sample-v-2', 'sample-v-4'], notes: 'Client added 35 out-of-town guests 48 hours prior.' },
+          { id: 'demo-bk-102', ownerId: userId, isDemo: true, customerName: 'Vanguard Tech Corp', customerPhone: '+1 (555) 412-8871', customerEmail: 'events@vanguardtech.example', eventType: 'Annual Gala & Awards', venueId: 'venue-emerald-garden', venueName: 'Emerald Pavilion & Lawn', timeSlot: 'Evening (6:00 PM - 12:00 AM)', bookingDate: fmt(y, m - 1, 14), eventDate: fmt(y, m, 24), status: 'Confirmed', guestCount: 240, venueRentalFee: 5200, sellingPricePerGuest: 70, foodCostPerGuest: 30, otherExpenses: 2800, advancePaid: 15000, ...b2Curr, originalSnapshot: b2Orig, assignedVendors: ['sample-v-3', 'sample-v-5'], notes: 'Travel delays reduced attendance from 320 to 240 guests.' },
+          { id: 'demo-bk-103', ownerId: userId, isDemo: true, customerName: 'Dr. Nathan Sterling', customerPhone: '+1 (555) 610-3390', customerEmail: 'nsterling@example.com', eventType: 'Silver Jubilee Anniversary', venueId: 'venue-aurelia-hall', venueName: 'Aurelia Executive Hall', timeSlot: 'Afternoon (12:00 PM - 5:00 PM)', bookingDate: fmt(y, m - 3, 5), eventDate: fmt(y, m - 2, 15), status: 'Completed', guestCount: 180, venueRentalFee: 2400, sellingPricePerGuest: 58, foodCostPerGuest: 24, otherExpenses: 1400, advancePaid: 12840, ...b3Fin, originalSnapshot: b3Fin, assignedVendors: ['sample-v-1', 'sample-v-6'], notes: 'Completed smoothly. Full balance settled.' },
+          { id: 'demo-bk-104', ownerId: userId, isDemo: true, customerName: 'Alvarez Family Trust', customerPhone: '+1 (555) 782-1044', customerEmail: 'alvarez.events@example.com', eventType: 'Grand Sangeet & Banquet', venueId: 'venue-emerald-garden', venueName: 'Emerald Pavilion & Lawn', timeSlot: 'Full Day', bookingDate: fmt(y, m - 2, 1), eventDate: fmt(y, m - 1, 20), status: 'Completed', guestCount: 400, venueRentalFee: 5200, sellingPricePerGuest: 75, foodCostPerGuest: 32, otherExpenses: 3500, advancePaid: 35200, ...b4Fin, originalSnapshot: b4Fin, assignedVendors: ['sample-v-1', 'sample-v-2', 'sample-v-3', 'sample-v-4'], notes: 'High-margin flagship event.' },
+          { id: 'demo-bk-105', ownerId: userId, isDemo: true, customerName: 'Clarissa & Liam Vance', customerPhone: '+1 (555) 334-9908', customerEmail: 'cvance@example.com', eventType: 'Engagement Soiree', venueId: 'venue-grand-ballroom', venueName: 'The Sovereign Grand Ballroom', timeSlot: 'Evening (6:00 PM - 12:00 AM)', bookingDate: fmt(y, m, 2), eventDate: fmt(y, m + 1, 12), status: 'Pending', guestCount: 220, venueRentalFee: 4500, sellingPricePerGuest: 62, foodCostPerGuest: 26, otherExpenses: 1900, advancePaid: 8000, ...b5Fin, originalSnapshot: b5Fin, assignedVendors: ['sample-v-4'], notes: 'Awaiting final menu tasting confirmation.' },
+        ],
+        bookingChangeHistory: [
+          { id: 'demo-hist-1', bookingId: 'demo-bk-101', customerName: 'Aarav & Meera Kapoor', timestamp: fmt(y, m, 15) + ' 14:20', previousGuests: 250, newGuests: 285, previousProfit: b1Orig.profit, newProfit: b1Curr.profit, reason: 'Last-minute guest addition (+35 guests) requested by client.', isDemo: true },
+          { id: 'demo-hist-2', bookingId: 'demo-bk-102', customerName: 'Vanguard Tech Corp', timestamp: fmt(y, m, 19) + ' 10:05', previousGuests: 320, newGuests: 240, previousProfit: b2Orig.profit, newProfit: b2Curr.profit, reason: 'Corporate travel reduction (-80 attendees).', isDemo: true },
+        ],
+        ingredients: [
+          { id: 'demo-ing-1', ownerId: userId, name: 'Aged Basmati Rice', availableQty: 45, unit: 'kg', minStock: 60, purchasePrice: 3.5, perGuestUsage: 0.18, isDemo: true },
+          { id: 'demo-ing-2', ownerId: userId, name: 'Premium Olive Oil', availableQty: 18, unit: 'L', minStock: 25, purchasePrice: 12.0, perGuestUsage: 0.05, isDemo: true },
+          { id: 'demo-ing-3', ownerId: userId, name: 'Fresh Paneer & Artisan Cheese', availableQty: 0, unit: 'kg', minStock: 30, purchasePrice: 9.5, perGuestUsage: 0.12, isDemo: true },
+          { id: 'demo-ing-4', ownerId: userId, name: 'Saffron & Whole Spice Blend', availableQty: 12, unit: 'kg', minStock: 8, purchasePrice: 28.0, perGuestUsage: 0.02, isDemo: true },
+          { id: 'demo-ing-5', ownerId: userId, name: 'Sparkling Beverage & Mixer Cases', availableQty: 140, unit: 'L', minStock: 100, purchasePrice: 2.2, perGuestUsage: 0.4, isDemo: true },
+        ],
+        menuItems: [
+          { id: 'demo-menu-1', ownerId: userId, name: 'Imperial 5-Course Wedding Banquet', category: 'Main Course', sellingPricePerGuest: 65, foodCostPerGuest: 28, description: 'Welcome mocktails, 4 live appetizer stations, 6 signature mains, artisanal desserts.', isDemo: true },
+          { id: 'demo-menu-2', ownerId: userId, name: 'Executive Corporate Gala Buffet', category: 'Buffet', sellingPricePerGuest: 70, foodCostPerGuest: 30, description: 'International gourmet buffet with carving station, vegan selections, and espresso bar.', isDemo: true },
+          { id: 'demo-menu-3', ownerId: userId, name: 'Artisanal High-Tea & Cocktail Reception', category: 'Appetizers', sellingPricePerGuest: 42, foodCostPerGuest: 16, description: 'Passed canapes, grazing tables, and botanical infusions.', isDemo: true },
+        ],
+        cateringOrders: [
+          { id: 'demo-cat-1', ownerId: userId, eventName: 'Kapoor Wedding Reception', clientName: 'Aarav & Meera Kapoor', venueName: 'The Sovereign Grand Ballroom', eventDate: fmt(y, m, 18), originalGuests: 250, guestCount: 285, menuName: 'Imperial 5-Course Wedding Banquet', sellingPricePerGuest: 65, foodCostPerGuest: 28, transportCost: 450, labourCost: 1100, equipmentCost: 350, otherCost: 200, status: 'In Preparation', notes: 'Updated from 250 to 285 guests.', isDemo: true },
+          { id: 'demo-cat-2', ownerId: userId, eventName: 'Vanguard Annual Gala', clientName: 'Vanguard Tech Corp', venueName: 'Emerald Pavilion & Lawn', eventDate: fmt(y, m, 24), originalGuests: 320, guestCount: 240, menuName: 'Executive Corporate Gala Buffet', sellingPricePerGuest: 70, foodCostPerGuest: 30, transportCost: 500, labourCost: 1300, equipmentCost: 400, otherCost: 250, status: 'Confirmed', notes: 'Headcount adjusted down from 320 to 240.', isDemo: true },
+        ],
+        maintenanceTasks: [
+          { id: 'demo-maint-1', ownerId: userId, venueId: 'venue-emerald-garden', venueName: 'Emerald Pavilion & Lawn', category: 'Grass cutting', vendorId: 'sample-v-6', vendorName: 'Pristine Venue Care & Sanitation', scheduledDate: fmt(y, m, 14), deadline: fmt(y, m, 16), estimatedCost: 450, status: 'In Progress', notes: 'Full lawn mowing and hedge sculpting prior to weekend gala.', isDemo: true },
+          { id: 'demo-maint-2', ownerId: userId, venueId: 'venue-grand-ballroom', venueName: 'The Sovereign Grand Ballroom', category: 'Electrical repair', vendorId: 'sample-v-3', vendorName: 'Lumiere Architectural Lighting', scheduledDate: fmt(y, m, 8), deadline: fmt(y, m, 10), estimatedCost: 620, status: 'Pending', notes: 'Dimmer circuit inspection on north chandelier array.', isDemo: true },
+          { id: 'demo-maint-3', ownerId: userId, venueId: 'venue-aurelia-hall', venueName: 'Aurelia Executive Hall', category: 'Hall cleaning', vendorId: 'sample-v-6', vendorName: 'Pristine Venue Care & Sanitation', scheduledDate: fmt(y, m, 21), deadline: fmt(y, m, 22), estimatedCost: 300, status: 'Assigned', notes: 'Deep carpet steam clean and marble polishing.', isDemo: true },
+        ],
+        eventTasks: [
+          { id: 'demo-etask-1', ownerId: userId, bookingId: 'demo-bk-101', eventName: 'Kapoor Wedding Reception', category: 'Catering Coordination', title: 'Confirm 35 extra plated dinners & allergen list with head chef', dueDate: fmt(y, m, 17), priority: 'High', completed: true, notes: 'Head chef confirmed extra 35 covers.', isDemo: true },
+          { id: 'demo-etask-2', ownerId: userId, bookingId: 'demo-bk-101', eventName: 'Kapoor Wedding Reception', category: 'DJ & Sound', title: 'Soundcheck wireless lapel mics & line-array speakers at 3:00 PM', dueDate: fmt(y, m, 18), priority: 'High', completed: false, notes: 'Pulse Acoustic arriving at 2:30 PM.', isDemo: true },
+          { id: 'demo-etask-3', ownerId: userId, bookingId: 'demo-bk-101', eventName: 'Kapoor Wedding Reception', category: 'Lighting & Decor', title: 'Program warm gold uplighting scenes for entrance & first dance', dueDate: fmt(y, m, 18), priority: 'Medium', completed: false, notes: 'Amber 2700K palette requested.', isDemo: true },
+          { id: 'demo-etask-4', ownerId: userId, bookingId: 'demo-bk-102', eventName: 'Vanguard Annual Gala', category: 'Equipment', title: 'Verify podium, confidence monitors, and backup generator fuel', dueDate: fmt(y, m, 23), priority: 'High', completed: false, notes: 'Outdoor lawn requires silent inverter backup.', isDemo: true },
+        ],
+      };
+    }
+
+    // =========================================================================
+    // 4. CONTEXTS: TOAST, AUTH, AND ISOLATED ACCOUNT DATA
+    // =========================================================================
+    const ToastContext = createContext(null);
+    function ToastProvider({ children }) {
+      const [toasts, setToasts] = useState([]);
+      const showToast = useCallback((message, type = 'success') => {
+        const id = Date.now() + Math.random();
+        setToasts((prev) => [...prev, { id, message, type }]);
+        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
+      }, []);
+      return (
+        <ToastContext.Provider value={{ showToast }}>
+          {children}
+          <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+            {toasts.map((toast) => (
+              <div key={toast.id} className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium ${toast.type === 'error' ? 'bg-red-950 text-red-100 border-red-800' : toast.type === 'warning' ? 'bg-amber-950 text-amber-100 border-amber-800' : 'bg-navy-900 text-white border-navy-700'}`}>
+                <Icon name={toast.type === 'success' ? 'checkCircle' : 'alert'} className={`w-4 h-4 shrink-0 mt-0.5 ${toast.type === 'error' ? 'text-red-400' : toast.type === 'warning' ? 'text-amber-400' : 'text-gold-400'}`} />
+                <span className="flex-1 leading-snug">{toast.message}</span>
+                <button onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))} className="text-slate-400 hover:text-white"><Icon name="x" className="w-4 h-4" /></button>
+              </div>
+            ))}
+          </div>
+        </ToastContext.Provider>
+      );
+    }
+    const useToast = () => useContext(ToastContext);
+
+    const API_BASE = window.EVENTORA_API_URL || (window.location.protocol === 'file:' ? 'http://localhost:5000/api' : `${window.location.origin}/api`);
+
+    const DEMO_ACCOUNTS = [
+      { id: 'demo-owner-01', name: 'Banquet Owner Demo', businessName: 'Sovereign Estate & Banquets', email: 'owner.demo@eventora.app', password: 'demo123', role: 'owner', isDemoAccount: true },
+      { id: 'demo-catering-01', name: 'Catering Manager Demo', businessName: 'Gourmet Heritage Kitchens', email: 'catering.demo@eventora.app', password: 'demo123', role: 'catering', isDemoAccount: true },
+      { id: 'demo-manager-01', name: 'Event Manager Demo', businessName: 'Apex Event Production', email: 'manager.demo@eventora.app', password: 'demo123', role: 'manager', isDemoAccount: true },
+    ];
+
+    async function apiFetch(endpoint, options = {}) {
+      const token = localStorage.getItem('eventora_jwt_token');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Server request failed');
+      return data;
+    }
+
+    const AuthContext = createContext(null);
+    function AuthProvider({ children }) {
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const s = localStorage.getItem('eventora_session_v1');
+          return s ? JSON.parse(s) : null;
+        } catch { return null; }
+      });
+
+      const saveSession = (token, user) => {
+        localStorage.setItem('eventora_jwt_token', token);
+        localStorage.setItem('eventora_session_v1', JSON.stringify(user));
+        setCurrentUser(user);
+      };
+
+      const register = async ({ name, businessName, email, password, role }) => {
+        try {
+          const res = await apiFetch('/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ name, businessName, email, password, role }),
+          });
+          saveSession(res.token, res.user);
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      };
+
+      const login = async (email, password, selectedRole) => {
+        try {
+          const res = await apiFetch('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password, role: selectedRole }),
+          });
+          saveSession(res.token, res.user);
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      };
+
+      const loginWithDemo = async (role) => {
+        const acc = DEMO_ACCOUNTS.find((a) => a.role === role);
+        if (!acc) return { ok: false, error: 'Demo account missing.' };
+        return login(acc.email, acc.password, role);
+      };
+
+      const logout = () => {
+        localStorage.removeItem('eventora_jwt_token');
+        localStorage.removeItem('eventora_session_v1');
+        setCurrentUser(null);
+      };
+
+      const updateProfile = async (updates) => {
+        try {
+          const res = await apiFetch('/auth/profile', {
+            method: 'PATCH',
+            body: JSON.stringify(updates),
+          });
+          localStorage.setItem('eventora_session_v1', JSON.stringify(res.user));
+          setCurrentUser(res.user);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      return <AuthContext.Provider value={{ currentUser, register, login, loginWithDemo, logout, updateProfile }}>{children}</AuthContext.Provider>;
+    }
+    const useAuth = () => useContext(AuthContext);
+
+    const DataContext = createContext(null);
+    function getEmptyAccountState() {
+      return {
+        demoModeActive: false,
+        venues: [...DEFAULT_VENUES],
+        bookings: [],
+        bookingChangeHistory: [],
+        cateringOrders: [],
+        menuItems: [],
+        ingredients: [],
+        vendors: [],
+        maintenanceTasks: [],
+        eventTasks: [],
+        customerRequests: [],
+      };
+    }
+
+    function DataProvider({ children }) {
+      const { currentUser } = useAuth();
+      const { showToast } = useToast();
+      const [accountData, setAccountData] = useState(getEmptyAccountState);
+
+      const refreshWorkspace = useCallback(async () => {
+        if (!currentUser) {
+          try {
+            const publicVenues = await apiFetch('/public/venues');
+            setAccountData((prev) => ({ ...getEmptyAccountState(), venues: publicVenues }));
+          } catch {
+            setAccountData(getEmptyAccountState());
+          }
+          return;
+        }
+        try {
+          const ws = await apiFetch('/workspace');
+          setAccountData(ws);
+        } catch (err) {
+          showToast('Backend connection error: Make sure Node server is running on port 5000.', 'error');
+        }
+      }, [currentUser, showToast]);
+
+      useEffect(() => { refreshWorkspace(); }, [refreshWorkspace]);
+
+      const wrapAction = async (fn) => {
+        try {
+          const result = await fn();
+          await refreshWorkspace();
+          return result;
+        } catch (err) {
+          showToast(err.message, 'error');
+          return null;
+        }
+      };
+
+      const loadDemoData = () => wrapAction(() => apiFetch('/demo/load', { method: 'POST' }));
+      const clearDemoData = () => wrapAction(() => apiFetch('/demo/clear', { method: 'POST' }));
+      const resetAllAccountData = () => wrapAction(() => apiFetch('/account/reset', { method: 'POST' }));
+
+      const addBooking = (b) => wrapAction(() => apiFetch('/bookings', { method: 'POST', body: JSON.stringify(b) }));
+      const updateBooking = (id, u, modificationReason = '') => wrapAction(() => apiFetch(`/bookings/${id}`, { method: 'PUT', body: JSON.stringify({ ...u, modificationReason }) }));
+      const deleteBooking = (id) => wrapAction(() => apiFetch(`/bookings/${id}`, { method: 'DELETE' }));
+
+      const addCateringOrder = (o) => wrapAction(() => apiFetch('/catering-orders', { method: 'POST', body: JSON.stringify(o) }));
+      const updateCateringOrder = (id, u) => wrapAction(() => apiFetch(`/catering-orders/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteCateringOrder = (id) => wrapAction(() => apiFetch(`/catering-orders/${id}`, { method: 'DELETE' }));
+
+      const addMenuItem = (m) => wrapAction(() => apiFetch('/menu-items', { method: 'POST', body: JSON.stringify(m) }));
+      const updateMenuItem = (id, u) => wrapAction(() => apiFetch(`/menu-items/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteMenuItem = (id) => wrapAction(() => apiFetch(`/menu-items/${id}`, { method: 'DELETE' }));
+
+      const addIngredient = (i) => wrapAction(() => apiFetch('/ingredients', { method: 'POST', body: JSON.stringify(i) }));
+      const updateIngredient = (id, u) => wrapAction(() => apiFetch(`/ingredients/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteIngredient = (id) => wrapAction(() => apiFetch(`/ingredients/${id}`, { method: 'DELETE' }));
+
+      const addVendor = (v) => wrapAction(() => apiFetch('/vendors', { method: 'POST', body: JSON.stringify(v) }));
+      const updateVendor = (id, u) => wrapAction(() => apiFetch(`/vendors/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteVendor = (id) => wrapAction(() => apiFetch(`/vendors/${id}`, { method: 'DELETE' }));
+
+      const addMaintenanceTask = (t) => wrapAction(() => apiFetch('/maintenance', { method: 'POST', body: JSON.stringify(t) }));
+      const updateMaintenanceTask = (id, u) => wrapAction(() => apiFetch(`/maintenance/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteMaintenanceTask = (id) => wrapAction(() => apiFetch(`/maintenance/${id}`, { method: 'DELETE' }));
+
+      const addEventTask = (t) => wrapAction(() => apiFetch('/event-tasks', { method: 'POST', body: JSON.stringify(t) }));
+      const updateEventTask = (id, u) => wrapAction(() => apiFetch(`/event-tasks/${id}`, { method: 'PUT', body: JSON.stringify(u) }));
+      const deleteEventTask = (id) => wrapAction(() => apiFetch(`/event-tasks/${id}`, { method: 'DELETE' }));
+
+      const submitCustomerRequest = (req) => wrapAction(() => apiFetch('/public/requests', { method: 'POST', body: JSON.stringify(req) }));
+      const convertRequestToBooking = (requestId) => wrapAction(() => apiFetch(`/requests/${requestId}/convert`, { method: 'POST' }));
+
+      return (
+        <DataContext.Provider value={{
+          ...accountData, loadDemoData, clearDemoData, resetAllAccountData,
+          addBooking, updateBooking, deleteBooking,
+          addCateringOrder, updateCateringOrder, deleteCateringOrder,
+          addMenuItem, updateMenuItem, deleteMenuItem,
+          addIngredient, updateIngredient, deleteIngredient,
+          addVendor, updateVendor, deleteVendor,
+          addMaintenanceTask, updateMaintenanceTask, deleteMaintenanceTask,
+          addEventTask, updateEventTask, deleteEventTask,
+          submitCustomerRequest, convertRequestToBooking,
+        }}>
+          {children}
+        </DataContext.Provider>
+      );
+    }
+    const useData = () => useContext(DataContext);
+
+    // =========================================================================
+    // 5. SHARED UI COMPONENTS (Modal, EmptyState, Layout)
+    // =========================================================================
+    function Modal({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-2xl' }) {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-[1px] overflow-y-auto">
+          <div className={`bg-white rounded-xl border border-slate-200 shadow-2xl w-full ${maxWidth} overflow-hidden my-8`}>
+            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/70">
+              <div>
+                <h3 className="text-base font-semibold text-navy-900">{title}</h3>
+                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"><Icon name="x" className="w-4 h-4" /></button>
+            </div>
+            <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function EmptyState({ title = 'No business data available yet.', description, actionLabel, onAction }) {
+      const { demoModeActive, loadDemoData } = useData();
+      const { showToast } = useToast();
+      return (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center flex flex-col items-center justify-center max-w-xl mx-auto my-6">
+          <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mb-4">
+            <Icon name="folder" className="w-6 h-6 text-gold-600" />
+          </div>
+          <h3 className="text-base font-semibold text-navy-900">{title}</h3>
+          <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{description}</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {actionLabel && onAction && (
+              <button onClick={onAction} className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium">{actionLabel}</button>
+            )}
+            {!demoModeActive && (
+              <button onClick={() => { loadDemoData(); showToast('Sample demo dataset loaded.'); }} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
+                <Icon name="database" className="w-4 h-4 text-gold-600" />
+                <span>Load Demo Data</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function Layout({ navItems, activeTab, setActiveTab, roleTitle, openPublicPortal, children }) {
+      const { currentUser, logout } = useAuth();
+      const { demoModeActive, loadDemoData, clearDemoData } = useData();
+      const { showToast } = useToast();
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+
+      const initials = currentUser?.name ? currentUser.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() : 'EV';
+
+      return (
+        <div className="min-h-screen flex bg-slate-50 text-slate-900">
+          {sidebarOpen && <div className="fixed inset-0 z-30 bg-navy-950/60 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+          <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-navy-900 text-slate-200 flex flex-col border-r border-navy-800 transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className="h-16 px-6 flex items-center justify-between border-b border-navy-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-md bg-gold-500 flex items-center justify-center text-navy-950 font-bold text-lg">E</div>
+                <div>
+                  <span className="font-bold tracking-wider text-white text-base block leading-none">EVENTORA</span>
+                  <span className="text-[10px] uppercase tracking-widest text-gold-400 font-medium">Hospitality OS</span>
+                </div>
+              </div>
+              <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white"><Icon name="x" className="w-5 h-5" /></button>
+            </div>
+
+            <div className="px-4 py-3.5 border-b border-navy-800/80 bg-navy-950/40">
+              <div className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Workspace Role</div>
+              <div className="text-sm font-semibold text-gold-400 mt-0.5 truncate">{roleTitle}</div>
+            </div>
+
+            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${isActive ? 'bg-navy-800 text-white border-l-2 border-gold-500' : 'text-slate-300 hover:bg-navy-800/50 hover:text-white'}`}
+                  >
+                    <Icon name={item.icon} className="w-4 h-4 shrink-0 text-gold-400" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="px-4 py-3 border-t border-navy-800">
+              <button onClick={openPublicPortal} className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-navy-800/70 hover:bg-navy-800 text-xs font-medium text-slate-200 transition-colors">
+                <span>Public Booking Portal</span>
+                <Icon name="external" className="w-3.5 h-3.5 text-gold-400" />
+              </button>
+            </div>
+
+            <div className="p-4 border-t border-navy-800 bg-navy-950/50">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-9 h-9 rounded-full bg-navy-700 border border-gold-500/40 flex items-center justify-center text-xs font-bold text-gold-400 shrink-0">{initials}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-white truncate">{currentUser?.name}</p>
+                  <p className="text-xs text-slate-400 truncate">{currentUser?.businessName}</p>
+                </div>
+              </div>
+              <button onClick={() => { logout(); showToast('Signed out securely.'); }} className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-navy-700 text-xs font-medium text-slate-300 hover:bg-red-950/50 hover:text-red-200 hover:border-red-800 transition-colors">
+                <Icon name="logout" className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+
+          <div className="flex-1 flex flex-col min-w-0">
+            {demoModeActive && (
+              <div className="bg-amber-500 text-navy-950 px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-b border-amber-600">
+                <div className="flex items-center gap-2">
+                  <Icon name="sparkles" className="w-4 h-4 shrink-0" />
+                  <span>DEMO MODE ACTIVE — Sample records are clearly badged and isolated to your session.</span>
+                </div>
+                <button onClick={() => { clearDemoData(); showToast('Demo data cleared.', 'warning'); }} className="px-2.5 py-1 rounded bg-navy-950 text-white hover:bg-navy-800 text-xs font-medium">Clear Demo Data</button>
+              </div>
+            )}
+
+            <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+              <div className="flex items-center gap-3">
+                <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"><Icon name="menu" className="w-5 h-5" /></button>
+                <div>
+                  <h1 className="text-sm sm:text-base font-semibold text-navy-900 truncate">{currentUser?.businessName || 'Eventora Workspace'}</h1>
+                  <p className="text-xs text-slate-500 hidden sm:block">Logged in as <span className="font-medium text-slate-700">{currentUser?.name}</span></p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {!demoModeActive ? (
+                  <button onClick={() => { loadDemoData(); showToast('Realistic sample records loaded.'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium shadow-sm">
+                    <Icon name="database" className="w-3.5 h-3.5 text-gold-400" />
+                    <span>Load Demo Data</span>
+                  </button>
+                ) : (
+                  <button onClick={() => { clearDemoData(); showToast('Demo sample data cleared.', 'warning'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-medium">
+                    <Icon name="trash" className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Clear Demo Data</span>
+                  </button>
+                )}
+              </div>
+            </header>
+
+            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+
+            <footer className="border-t border-slate-200 bg-white px-4 lg:px-8 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Icon name="shield" className="w-3.5 h-3.5 text-slate-400" />
+                <span>Full-Stack Architecture: Node.js + Express REST API + SQLite Database + JWT Auth</span>
+              </div>
+              <span className="font-medium text-slate-600">EVENTORA Full-Stack v2.0 (Live API + SQLite)</span>
+            </footer>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. AUTHENTICATION & PUBLIC CUSTOMER BOOKING PAGES
+    // =========================================================================
+    function AuthScreen({ openPublicPortal }) {
+      const { login, register, loginWithDemo } = useAuth();
+      const { showToast } = useToast();
+      const [mode, setMode] = useState('login'); // 'login' | 'register'
+      const [selectedRole, setSelectedRole] = useState('owner');
+      const [name, setName] = useState('');
+      const [businessName, setBusinessName] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState('');
+
+      const roles = [
+        { id: 'owner', label: 'Banquet / Garden Owner', short: 'Venue Owner', icon: 'building', desc: 'Venues, bookings, guest changes, maintenance & P&L.' },
+        { id: 'catering', label: 'Catering / Cafeteria Manager', short: 'Catering Mgr', icon: 'utensils', desc: 'Menu pricing, food margins, stock & order prep.' },
+        { id: 'manager', label: 'Event Manager', short: 'Event Mgr', icon: 'clipboard', desc: 'Event run-of-show, vendor coordination & checklists.' },
+      ];
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        if (mode === 'login') {
+          const res = await login(email, password, selectedRole);
+          if (!res.ok) setError(res.error);
+          else showToast(`Welcome back, ${res.user.name}.`);
+        } else {
+          if (!name.trim()) return setError('Please enter your full name.');
+          if (password.length < 4) return setError('Password must be at least 4 characters.');
+          const res = await register({ name, businessName, email, password, role: selectedRole });
+          if (!res.ok) setError(res.error);
+          else showToast(`Account created for ${res.user.name}. Workspace ready.`);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+          <div className="lg:w-5/12 bg-navy-900 text-white p-8 lg:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-navy-800">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gold-500 flex items-center justify-center text-navy-950 font-bold text-xl">E</div>
+                <div>
+                  <span className="font-bold tracking-wider text-xl text-white block leading-none">EVENTORA</span>
+                  <span className="text-[11px] uppercase tracking-widest text-gold-400 font-medium">Hospitality & Event OS</span>
+                </div>
+              </div>
+
+              <div className="mt-10">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">Unified Operations for Venues, Catering & Event Execution.</h1>
+                <p className="mt-4 text-sm text-slate-300 leading-relaxed">Eliminate revenue leakage from last-minute guest changes, prevent double-bookings, track ingredient stock in real time, and coordinate vendors in one workspace.</p>
+              </div>
+
+              <div className="mt-8 bg-navy-950/80 border border-navy-700 rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gold-400">Examiner Demo Accounts</span>
+                  <span className="text-[11px] text-slate-400">Password: demo123</span>
+                </div>
+                <div className="space-y-2.5">
+                  {DEMO_ACCOUNTS.map((acc) => (
+                    <div key={acc.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-navy-900/90 border border-navy-800">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-white truncate">{acc.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{acc.email}</p>
+                      </div>
+                      <button type="button" onClick={async () => { const r = await loginWithDemo(acc.role); if (r.ok) showToast(`Signed in to ${r.user.name}. Click "Load Demo Data" anytime.`); else setError(r.error); }} className="shrink-0 px-2.5 py-1.5 rounded bg-gold-500 hover:bg-gold-400 text-navy-950 text-xs font-semibold">Instant Login</button>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-400 mt-3 leading-relaxed">All accounts start 100% empty. Click <strong className="text-slate-200">"Load Demo Data"</strong> inside any dashboard to load sample analytics.</p>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-navy-800 flex flex-wrap items-center justify-between gap-4">
+              <button onClick={openPublicPortal} className="inline-flex items-center gap-1.5 text-xs font-medium text-gold-400 hover:text-gold-300">
+                <span>Open Public Customer Booking Portal</span>
+                <Icon name="external" className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[11px] text-slate-400">LocalStorage MVP (Non-production auth)</span>
+            </div>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+            <div className="w-full max-w-md">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-navy-900">{mode === 'login' ? 'Sign in to Workspace' : 'Create Isolated Account'}</h2>
+                <p className="text-sm text-slate-500 mt-1">Select your operational role and enter your credentials.</p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 mb-6">
+                {roles.map((r) => {
+                  const active = selectedRole === r.id;
+                  return (
+                    <button key={r.id} type="button" onClick={() => setSelectedRole(r.id)} className={`p-3 rounded-xl border text-left transition-all ${active ? 'bg-navy-900 text-white border-navy-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'}`}>
+                      <Icon name={r.icon} className={`w-4 h-4 mb-2 ${active ? 'text-gold-400' : 'text-slate-500'}`} />
+                      <div className="text-xs font-semibold leading-tight">{r.short}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-700">{error}</div>}
+
+                {mode === 'register' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Your Full Name *</label>
+                      <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Rohan Sharma" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Venue / Business Name *</label>
+                      <input type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g., Grand Pavilion Estates" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                  <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                </div>
+
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold">{mode === 'login' ? 'Sign In' : 'Create Isolated Workspace'}</button>
+
+                <div className="pt-2 text-center border-t border-slate-100">
+                  <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }} className="text-xs font-semibold text-navy-900 hover:underline">
+                    {mode === 'login' ? 'New hospitality operator? Create an isolated account' : 'Already have an account? Sign in here'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CustomerBookingPage({ onBackToOperator }) {
+      const { venues, submitCustomerRequest } = useData();
+      const { showToast } = useToast();
+      const [selectedVenueId, setSelectedVenueId] = useState(venues[0]?.id || '');
+      const [eventDate, setEventDate] = useState('');
+      const [timeSlot, setTimeSlot] = useState('Evening (6:00 PM - 12:00 AM)');
+      const [guestCount, setGuestCount] = useState(150);
+      const [eventType, setEventType] = useState('Wedding Reception');
+      const [customerName, setCustomerName] = useState('');
+      const [customerEmail, setCustomerEmail] = useState('');
+      const [customerPhone, setCustomerPhone] = useState('');
+      const [notes, setNotes] = useState('');
+      const [submittedRecord, setSubmittedRecord] = useState(null);
+
+      const activeVenue = venues.find((v) => v.id === selectedVenueId) || venues[0];
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!eventDate) return showToast('Please select a preferred event date.', 'error');
+        const created = await submitCustomerRequest({ venueId: activeVenue.id, venueName: activeVenue.name, eventDate, timeSlot, guestCount: Number(guestCount), eventType, customerName, customerEmail, customerPhone, notes }); if (!created) return;
+        setSubmittedRecord(created);
+        showToast(`Booking inquiry ${created.referenceNumber} recorded.`);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900">
+          <header className="bg-navy-900 text-white border-b border-navy-800">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-md bg-gold-500 flex items-center justify-center text-navy-950 font-bold">E</div>
+                <span className="font-bold tracking-wider text-base">EVENTORA</span>
+                <span className="hidden sm:inline-block text-xs text-gold-400 border-l border-navy-700 pl-2.5 ml-1">Direct Venue & Event Reservations</span>
+              </div>
+              <button onClick={onBackToOperator} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white bg-navy-800 px-3 py-1.5 rounded-lg">
+                <span>← Back to Operator Workspace</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+            {submittedRecord ? (
+              <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 mb-4">
+                  <Icon name="checkCircle" className="w-6 h-6" />
+                </div>
+                <span className="inline-block px-2.5 py-1 rounded-md bg-navy-900 text-gold-400 text-xs font-semibold tracking-wider">REF: {submittedRecord.referenceNumber}</span>
+                <h2 className="text-2xl font-bold text-navy-900 mt-3">Booking Inquiry Confirmed</h2>
+                <p className="text-sm text-slate-600 mt-1.5">Your venue reservation request has been logged in the EVENTORA operator queue.</p>
+                <div className="mt-6 bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2.5 text-sm">
+                  <div className="flex justify-between"><span className="text-slate-500">Venue</span><span className="font-semibold text-navy-900">{submittedRecord.venueName}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Date & Slot</span><span className="font-medium">{formatDate(submittedRecord.eventDate)} ({submittedRecord.timeSlot})</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Event Type</span><span className="font-medium">{submittedRecord.eventType}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Guests</span><span className="font-medium">{submittedRecord.guestCount} Guests</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Contact</span><span className="font-medium">{submittedRecord.customerName} ({submittedRecord.customerPhone})</span></div>
+                </div>
+                <div className="mt-5 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <p className="font-semibold">Confirmation Notice</p>
+                  <p className="mt-0.5 leading-relaxed">No automated email was sent because external SMTP/email integration is not configured in this standalone MVP. Please save Reference Number <strong>{submittedRecord.referenceNumber}</strong>.</p>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <button onClick={() => setSubmittedRecord(null)} className="px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold">Submit Another Request</button>
+                  <button onClick={onBackToOperator} className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium">View in Owner Dashboard</button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-7 space-y-4">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gold-600">Direct Customer Portal</span>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-navy-900">Reserve a Banquet Hall or Garden Estate</h1>
+                  {venues.map((venue) => {
+                    const isSelected = venue.id === activeVenue?.id;
+                    return (
+                      <div key={venue.id} onClick={() => setSelectedVenueId(venue.id)} className={`cursor-pointer rounded-xl border p-5 transition-all ${isSelected ? 'bg-white border-navy-900 ring-2 ring-navy-900/10 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-base font-bold text-navy-900">{venue.name}</h3>
+                              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">{venue.type}</span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">{venue.description}</p>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-base font-bold text-navy-900">{formatCurrency(venue.baseRate)}</div>
+                            <div className="text-[11px] text-slate-500">Base Fee</div>
+                          </div>
+                        </div>
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap gap-1.5">{venue.amenities.map((am) => <span key={am} className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600">{am}</span>)}</div>
+                          <span className="text-xs font-semibold text-navy-800">Up to {venue.capacity} Guests</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="lg:col-span-5">
+                  <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div className="border-b border-slate-100 pb-3">
+                      <h2 className="text-lg font-bold text-navy-900">Request Reservation</h2>
+                      <p className="text-xs text-slate-500">Selected: <strong className="text-navy-900">{activeVenue?.name}</strong></p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Event Date *</label><input type="date" required value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Time Slot *</label><select value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option>Morning (8:00 AM - 12:00 PM)</option><option>Afternoon (12:00 PM - 5:00 PM)</option><option>Evening (6:00 PM - 12:00 AM)</option><option>Full Day</option></select></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Guests *</label><input type="number" min="10" required value={guestCount} onChange={(e) => setGuestCount(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Event Type *</label><select value={eventType} onChange={(e) => setEventType(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option>Wedding Reception</option><option>Engagement / Sangeet</option><option>Corporate Gala</option><option>Birthday / Anniversary</option></select></div>
+                    </div>
+                    <div><label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label><input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Phone *</label><input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                      <div><label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label><input type="email" required value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                    </div>
+                    <div><label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                    <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold">Submit Booking Request</button>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 7. OWNER MODULES: OVERVIEW, BOOKINGS & GUEST ENGINE, CALENDAR, MAINTENANCE
+    // =========================================================================
+    function OwnerOverview({ setActiveTab }) {
+      const { bookings, venues, maintenanceTasks, customerRequests, convertRequestToBooking } = useData();
+      const { showToast } = useToast();
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      const activeBookings = bookings.filter((b) => b.status !== 'Cancelled');
+      const upcomingEvents = activeBookings.filter((b) => b.eventDate >= todayStr);
+      const totalRevenue = activeBookings.reduce((sum, b) => sum + (Number(b.totalRevenue) || 0), 0);
+      const totalExpenses = activeBookings.reduce((sum, b) => sum + (Number(b.totalExpenses) || 0), 0);
+      const estimatedProfit = totalRevenue - totalExpenses;
+      const outstandingPayments = activeBookings.reduce((sum, b) => sum + (Number(b.remainingPayment) || 0), 0);
+
+      const now = new Date();
+      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const monthBookings = activeBookings.filter((b) => (b.eventDate || '').startsWith(monthPrefix));
+      const totalCapacity = Math.max(1, venues.length * 30);
+      const occupancyRate = Math.min(100, Math.round((monthBookings.length / totalCapacity) * 100));
+      const openMaintenance = maintenanceTasks.filter((t) => t.status !== 'Completed');
+      const overdueMaintenance = openMaintenance.filter((t) => t.deadline && t.deadline < todayStr);
+      const pendingInquiries = customerRequests.filter((r) => r.status === 'New Inquiry');
+
+      if (bookings.length === 0 && maintenanceTasks.length === 0 && pendingInquiries.length === 0) {
+        return (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-navy-900">Banquet & Garden Executive Overview</h2>
+            <EmptyState
+              title="No business data available yet."
+              description="Your account starts completely empty. Create your first event booking or load sample data to inspect full financial analytics."
+              actionLabel="Create First Booking"
+              onAction={() => setActiveTab('bookings')}
+            />
+          </div>
+        );
+      }
+
+      const kpis = [
+        { label: 'Total Active Bookings', value: activeBookings.length, sub: `${upcomingEvents.length} Upcoming Events`, icon: 'calendarCheck' },
+        { label: 'Cumulative Revenue', value: formatCurrency(totalRevenue), sub: `Expenses: ${formatCurrency(totalExpenses)}`, icon: 'chart' },
+        { label: 'Estimated Net Profit', value: formatCurrency(estimatedProfit), sub: totalRevenue > 0 ? `${((estimatedProfit / totalRevenue) * 100).toFixed(1)}% Margin` : '0.0% Margin', icon: 'chart', highlight: estimatedProfit < 0 ? 'text-red-600' : 'text-emerald-700' },
+        { label: 'Outstanding Payments', value: formatCurrency(outstandingPayments), sub: 'Balance due from clients', icon: 'store', highlight: outstandingPayments > 0 ? 'text-amber-700' : 'text-navy-900' },
+        { label: 'Monthly Venue Occupancy', value: `${occupancyRate}%`, sub: `${Math.max(0, totalCapacity - monthBookings.length)} venue-days open`, icon: 'building' },
+        { label: 'Maintenance Alerts', value: openMaintenance.length, sub: `${overdueMaintenance.length} overdue tasks`, icon: 'wrench', highlight: overdueMaintenance.length > 0 ? 'text-red-600' : 'text-navy-900' },
+      ];
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-navy-900">Banquet & Garden Overview</h2>
+              <p className="text-sm text-slate-500">Live financial summary, occupancy metrics, and operational alerts.</p>
+            </div>
+            <button onClick={() => setActiveTab('bookings')} className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium">+ New Booking</button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {kpis.map((kpi) => (
+              <div key={kpi.label} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">{kpi.label}</p>
+                  <p className={`text-2xl font-bold mt-1.5 ${kpi.highlight || 'text-navy-900'}`}>{kpi.value}</p>
+                  <p className="text-xs text-slate-500 mt-1">{kpi.sub}</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center"><Icon name={kpi.icon} className="w-5 h-5 text-gold-600" /></div>
+              </div>
+            ))}
+          </div>
+
+          {pendingInquiries.length > 0 && (
+            <div className="bg-white rounded-xl border border-gold-400/60 shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-navy-900">Incoming Public Customer Inquiries ({pendingInquiries.length})</h3>
+                <span className="text-xs text-slate-600">Submitted via Public Portal</span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {pendingInquiries.map((req) => (
+                  <div key={req.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-semibold text-navy-800 bg-slate-100 px-2 py-0.5 rounded">{req.referenceNumber}</span>
+                        <span className="text-sm font-semibold text-navy-900">{req.customerName}</span>
+                        <span className="text-xs text-slate-500">• {req.eventType}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1">{req.venueName} on <strong>{formatDate(req.eventDate)}</strong> ({req.guestCount} guests) • {req.customerPhone}</p>
+                    </div>
+                    <button onClick={async () => { const c = await convertRequestToBooking(req.id); if (c) showToast(`Converted inquiry into booking for ${req.customerName}.`); }} className="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">Accept & Convert to Booking</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-navy-900">Recent & Upcoming Events</h3>
+                <button onClick={() => setActiveTab('bookings')} className="text-xs font-semibold text-navy-800 hover:underline">Manage All →</button>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {bookings.slice(0, 5).map((bk) => {
+                  const origGuests = bk.originalSnapshot?.guestCount ?? bk.guestCount;
+                  const diff = bk.guestCount - origGuests;
+                  return (
+                    <div key={bk.id} className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-navy-900 truncate">{bk.customerName}</p>
+                          {bk.isDemo && <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded">DEMO</span>}
+                          {diff !== 0 && <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${diff > 0 ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}`}>{diff > 0 ? `+${diff}` : diff} Guests</span>}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">{bk.venueName} • {formatDate(bk.eventDate)} • {bk.guestCount} guests</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-bold text-navy-900">{formatCurrency(bk.totalRevenue)}</p>
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{bk.status}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-navy-900">Facility Maintenance Status</h3>
+                <button onClick={() => setActiveTab('maintenance')} className="text-xs font-semibold text-navy-800 hover:underline">Maintenance Board →</button>
+              </div>
+              {maintenanceTasks.length === 0 ? <div className="p-6 text-center text-xs text-slate-500">No maintenance tasks logged.</div> : (
+                <div className="divide-y divide-slate-100">
+                  {maintenanceTasks.slice(0, 5).map((task) => {
+                    const isOverdue = task.status !== 'Completed' && task.deadline && task.deadline < todayStr;
+                    return (
+                      <div key={task.id} className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-navy-900">{task.category}</p>
+                            {isOverdue && <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-red-100 text-red-700 rounded">OVERDUE</span>}
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">{task.venueName} • Due: {formatDate(task.deadline)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-semibold text-slate-700">{formatCurrency(task.estimatedCost)}</p>
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">{task.status}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerBookings() {
+      const { bookings, venues, ingredients, bookingChangeHistory, addBooking, updateBooking, deleteBooking } = useData();
+      const { showToast } = useToast();
+      const [searchTerm, setSearchTerm] = useState('');
+      const [statusFilter, setStatusFilter] = useState('All');
+      const [dateFilter, setDateFilter] = useState('');
+      const [isFormOpen, setIsFormOpen] = useState(false);
+      const [editingBooking, setEditingBooking] = useState(null);
+      const [impactModalBooking, setImpactModalBooking] = useState(null);
+
+      const defaultVenue = venues[0] || { id: 'venue-1', name: 'Main Hall', baseRate: 4000 };
+      const [formData, setFormData] = useState({ customerName: '', customerPhone: '', customerEmail: '', eventType: 'Wedding Reception', venueId: defaultVenue.id, timeSlot: 'Evening (6:00 PM - 12:00 AM)', bookingDate: new Date().toISOString().split('T')[0], eventDate: '', guestCount: 200, venueRentalFee: defaultVenue.baseRate, sellingPricePerGuest: 60, foodCostPerGuest: 26, otherExpenses: 1500, advancePaid: 5000, status: 'Confirmed', notes: '', modificationReason: '' });
+
+      const openCreateModal = () => {
+        setEditingBooking(null);
+        setFormData({ customerName: '', customerPhone: '', customerEmail: '', eventType: 'Wedding Reception', venueId: defaultVenue.id, timeSlot: 'Evening (6:00 PM - 12:00 AM)', bookingDate: new Date().toISOString().split('T')[0], eventDate: '', guestCount: 200, venueRentalFee: defaultVenue.baseRate, sellingPricePerGuest: 60, foodCostPerGuest: 26, otherExpenses: 1500, advancePaid: 5000, status: 'Confirmed', notes: '', modificationReason: '' });
+        setIsFormOpen(true);
+      };
+
+      const openEditModal = (bk) => {
+        setEditingBooking(bk);
+        setFormData({ ...bk, modificationReason: '' });
+        setIsFormOpen(true);
+      };
+
+      const livePreview = useMemo(() => calculateBookingFinancials(formData), [formData]);
+      const liveGuestComparison = useMemo(() => (editingBooking ? compareGuestModification(editingBooking.originalSnapshot, formData, ingredients) : null), [editingBooking, formData, ingredients]);
+
+      const handleSaveBooking = (e) => {
+        e.preventDefault();
+        const conflict = bookings.find((b) => b.id !== editingBooking?.id && b.status !== 'Cancelled' && b.venueId === formData.venueId && b.eventDate === formData.eventDate && (b.timeSlot === formData.timeSlot || b.timeSlot === 'Full Day' || formData.timeSlot === 'Full Day'));
+        if (conflict) return showToast(`Double-Booking Prevented: ${conflict.venueName} is already booked on ${formatDate(formData.eventDate)} (${conflict.timeSlot}).`, 'error');
+
+        if (editingBooking) {
+          updateBooking(editingBooking.id, formData, formData.modificationReason);
+          showToast('Booking updated. Original financial snapshot preserved.');
+        } else {
+          addBooking(formData);
+          showToast('New event booking created.');
+        }
+        setIsFormOpen(false);
+      };
+
+      const filteredBookings = bookings.filter((b) => {
+        const matchesSearch = b.customerName.toLowerCase().includes(searchTerm.toLowerCase()) || b.eventType.toLowerCase().includes(searchTerm.toLowerCase()) || b.venueName.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'All' || b.status === statusFilter;
+        const matchesDate = !dateFilter || b.eventDate === dateFilter;
+        return matchesSearch && matchesStatus && matchesDate;
+      });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-navy-900">Bookings & Last-Minute Guest Change Engine</h2>
+              <p className="text-sm text-slate-500">Manage reservations, balances, and real-time profitability impact of guest count changes.</p>
+            </div>
+            <button onClick={openCreateModal} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold">
+              <Icon name="plus" className="w-4 h-4 text-gold-400" />
+              <span>New Event Booking</span>
+            </button>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="sm:col-span-2 relative">
+              <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <input type="text" placeholder="Search customer, venue, or event..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+              <option value="All">All Statuses</option><option value="Confirmed">Confirmed</option><option value="Pending">Pending</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option>
+            </select>
+            <div className="flex gap-2">
+              <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              {dateFilter && <button onClick={() => setDateFilter('')} className="px-2.5 py-2 text-xs border border-slate-300 rounded-lg">Clear</button>}
+            </div>
+          </div>
+
+          {bookings.length === 0 ? (
+            <EmptyState title="No bookings recorded yet." description="Create your first banquet or garden booking to track revenue, advance payments, and last-minute guest changes." actionLabel="Create First Booking" onAction={openCreateModal} />
+          ) : (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="py-3.5 px-4">Client & Event</th>
+                      <th className="py-3.5 px-4">Venue & Date</th>
+                      <th className="py-3.5 px-4">Guests (Orig vs Curr)</th>
+                      <th className="py-3.5 px-4">Revenue & Profit</th>
+                      <th className="py-3.5 px-4">Balance Due</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredBookings.map((bk) => {
+                      const origGuests = bk.originalSnapshot?.guestCount ?? bk.guestCount;
+                      const delta = bk.guestCount - origGuests;
+                      return (
+                        <tr key={bk.id} className="hover:bg-slate-50/70">
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-navy-900">{bk.customerName}</span>
+                              {bk.isDemo && <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded">DEMO</span>}
+                            </div>
+                            <div className="text-xs text-slate-500">{bk.eventType}</div>
+                          </td>
+                          <td className="py-3.5 px-4"><div className="font-medium text-slate-800">{bk.venueName}</div><div className="text-xs text-slate-500">{formatDate(bk.eventDate)}</div></td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-1.5 font-semibold text-navy-900">
+                              <span>{bk.guestCount}</span>
+                              {delta !== 0 && <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${delta > 0 ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}`}>{delta > 0 ? `+${delta}` : delta}</span>}
+                            </div>
+                            {delta !== 0 && <div className="text-[11px] text-slate-500">Original: {origGuests}</div>}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-navy-900">{formatCurrency(bk.totalRevenue)}</div>
+                            <div className={`text-xs font-medium ${bk.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>Profit: {formatCurrency(bk.profit)} ({bk.profitMargin.toFixed(1)}%)</div>
+                          </td>
+                          <td className="py-3.5 px-4"><div className="font-medium text-slate-800">{formatCurrency(bk.remainingPayment)}</div><div className="text-[11px] text-slate-500">Paid: {formatCurrency(bk.advancePaid)}</div></td>
+                          <td className="py-3.5 px-4"><span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-800">{bk.status}</span></td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button onClick={() => setImpactModalBooking(bk)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium text-navy-800">Snapshot</button>
+                              <button onClick={() => openEditModal(bk)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><Icon name="edit" className="w-4 h-4" /></button>
+                              <button onClick={() => { deleteBooking(bk.id); showToast('Booking deleted.', 'warning'); }} className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"><Icon name="trash" className="w-4 h-4" /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {bookingChangeHistory.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+              <div className="flex items-center gap-2 mb-3"><Icon name="history" className="w-4 h-4 text-gold-600" /><h3 className="text-sm font-bold text-navy-900">Immutable Guest Modification Audit Trail</h3></div>
+              <div className="space-y-2">
+                {bookingChangeHistory.map((h) => (
+                  <div key={h.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div><span className="font-semibold text-navy-900">{h.customerName}</span> — Guests changed from <strong>{h.previousGuests}</strong> to <strong>{h.newGuests}</strong> ({h.reason})</div>
+                    <div className="text-slate-500">Profit: {formatCurrency(h.previousProfit)} → <strong className="text-navy-900">{formatCurrency(h.newProfit)}</strong> • {h.timestamp}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Create / Edit & Guest Revision Modal */}
+          <Modal isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} title={editingBooking ? `Modify Booking: ${editingBooking.customerName}` : 'Create New Event Booking'} subtitle={editingBooking ? 'Adjusting guest count preserves the original snapshot and recalculates margins & inventory.' : 'Enter customer, venue, guest count, and unit economics.'} maxWidth="max-w-3xl">
+            <form onSubmit={handleSaveBooking} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label><input type="text" required value={formData.customerName} onChange={(e) => setFormData({ ...formData, customerName: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Phone</label><input type="text" value={formData.customerPhone} onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Event Type *</label><input type="text" required value={formData.eventType} onChange={(e) => setFormData({ ...formData, eventType: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Venue *</label>
+                  <select value={formData.venueId} onChange={(e) => { const v = venues.find((x) => x.id === e.target.value); setFormData({ ...formData, venueId: e.target.value, venueRentalFee: v ? v.baseRate : formData.venueRentalFee }); }} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    {venues.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.type})</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Event Date *</label><input type="date" required value={formData.eventDate} onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Time Slot *</label><select value={formData.timeSlot} onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option>Morning (8:00 AM - 12:00 PM)</option><option>Afternoon (12:00 PM - 5:00 PM)</option><option>Evening (6:00 PM - 12:00 AM)</option><option>Full Day</option></select></div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold uppercase tracking-wider text-navy-900">Guest Count & Financial Economics</span>
+                  {editingBooking && <span>Original Baseline: <strong>{editingBooking.originalSnapshot?.guestCount} Guests</strong></span>}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div><label className="block text-xs font-bold text-navy-900 mb-1">Guest Count *</label><input type="number" min="1" required value={formData.guestCount} onChange={(e) => setFormData({ ...formData, guestCount: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border-2 border-navy-800 bg-white text-sm font-bold" /></div>
+                  <div><label className="block text-xs font-semibold text-slate-700 mb-1">Venue Rental (₹)</label><input type="number" min="0" value={formData.venueRentalFee} onChange={(e) => setFormData({ ...formData, venueRentalFee: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+                  <div><label className="block text-xs font-semibold text-slate-700 mb-1">Price / Guest (₹)</label><input type="number" min="0" value={formData.sellingPricePerGuest} onChange={(e) => setFormData({ ...formData, sellingPricePerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+                  <div><label className="block text-xs font-semibold text-slate-700 mb-1">Food Cost / Guest (₹)</label><input type="number" min="0" value={formData.foodCostPerGuest} onChange={(e) => setFormData({ ...formData, foodCostPerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+                  <div><label className="block text-xs font-semibold text-slate-700 mb-1">Fixed Expenses (₹)</label><input type="number" min="0" value={formData.otherExpenses} onChange={(e) => setFormData({ ...formData, otherExpenses: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+                  <div><label className="block text-xs font-semibold text-slate-700 mb-1">Advance Paid (₹)</label><input type="number" min="0" value={formData.advancePaid} onChange={(e) => setFormData({ ...formData, advancePaid: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200 text-xs">
+                  <div><span className="text-slate-500 block">Updated Revenue</span><strong className="text-sm text-navy-900">{formatCurrency(livePreview.totalRevenue)}</strong></div>
+                  <div><span className="text-slate-500 block">Total Expenses</span><strong className="text-sm text-slate-800">{formatCurrency(livePreview.totalExpenses)}</strong></div>
+                  <div><span className="text-slate-500 block">Projected Profit</span><strong className={`text-sm ${livePreview.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{formatCurrency(livePreview.profit)} ({livePreview.profitMargin.toFixed(1)}%)</strong></div>
+                  <div><span className="text-slate-500 block">Remaining Due</span><strong className="text-sm text-amber-700">{formatCurrency(livePreview.remainingPayment)}</strong></div>
+                </div>
+              </div>
+
+              {editingBooking && liveGuestComparison && liveGuestComparison.additionalGuests !== 0 && (
+                <div className="p-4 rounded-xl bg-navy-900 text-white space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-gold-400">Last-Minute Guest Change Impact Analysis</span>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-navy-800">{liveGuestComparison.additionalGuests > 0 ? `+${liveGuestComparison.additionalGuests} Additional Guests` : `${liveGuestComparison.additionalGuests} Guests Reduced`}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 text-xs bg-navy-950/60 p-3 rounded-lg">
+                    <div><span className="text-slate-400 block">Revenue</span><strong>{formatCurrency(liveGuestComparison.original.totalRevenue)} → {formatCurrency(liveGuestComparison.updated.totalRevenue)}</strong></div>
+                    <div><span className="text-slate-400 block">Food Cost</span><strong>{formatCurrency(liveGuestComparison.original.foodExpenses)} → {formatCurrency(liveGuestComparison.updated.foodExpenses)}</strong></div>
+                    <div><span className="text-slate-400 block">Profit & Margin Shift</span><strong className={liveGuestComparison.profitDelta >= 0 ? 'text-emerald-400' : 'text-red-400'}>{formatCurrency(liveGuestComparison.profitDelta)} ({liveGuestComparison.marginDelta >= 0 ? '+' : ''}{liveGuestComparison.marginDelta.toFixed(1)}%)</strong></div>
+                  </div>
+                  {liveGuestComparison.hasWarnings && (
+                    <div className="p-3 rounded-lg bg-red-950/80 border border-red-700 text-xs text-red-100 space-y-1">
+                      <p className="font-bold text-red-300">Operational Warning Detected</p>
+                      {liveGuestComparison.isLoss && <p>• Revised guest count results in a net financial LOSS.</p>}
+                      {liveGuestComparison.insufficientItems.length > 0 && <p>• Insufficient stock: {liveGuestComparison.insufficientItems.map((i) => `${i.name} (Need ${i.additionalRequired} ${i.unit}, Have ${i.availableQty} ${i.unit})`).join(', ')}</p>}
+                    </div>
+                  )}
+                  <input type="text" placeholder="Reason for modification (saved to audit trail)..." value={formData.modificationReason} onChange={(e) => setFormData({ ...formData, modificationReason: e.target.value })} className="w-full px-3 py-1.5 rounded bg-navy-800 border border-navy-700 text-xs text-white" />
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Status</label><select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="Confirmed">Confirmed</option><option value="Pending">Pending</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></select></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label><input type="text" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium">Cancel</button>
+                <button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">{editingBooking ? 'Save Revision' : 'Confirm Booking'}</button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* Snapshot Comparison Modal */}
+          <Modal isOpen={Boolean(impactModalBooking)} onClose={() => setImpactModalBooking(null)} title="Original vs. Revised Booking Financial Snapshot" subtitle={impactModalBooking ? `${impactModalBooking.customerName} — ${impactModalBooking.venueName}` : ''}>
+            {impactModalBooking && (() => {
+              const comp = compareGuestModification(impactModalBooking.originalSnapshot, impactModalBooking, ingredients);
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-3 text-xs font-semibold uppercase text-slate-500 border-b pb-2"><div>Metric</div><div>Original Snapshot</div><div>Current / Revised</div></div>
+                  <div className="space-y-2.5 text-sm">
+                    <div className="grid grid-cols-3 gap-3"><span className="text-slate-600">Guest Count</span><span>{comp.original.guestCount} Guests</span><strong className="text-navy-900">{comp.updated.guestCount} ({comp.additionalGuests >= 0 ? `+${comp.additionalGuests}` : comp.additionalGuests})</strong></div>
+                    <div className="grid grid-cols-3 gap-3"><span className="text-slate-600">Revenue</span><span>{formatCurrency(comp.original.totalRevenue)}</span><strong className="text-navy-900">{formatCurrency(comp.updated.totalRevenue)}</strong></div>
+                    <div className="grid grid-cols-3 gap-3"><span className="text-slate-600">Food Expenses</span><span>{formatCurrency(comp.original.foodExpenses)}</span><strong>{formatCurrency(comp.updated.foodExpenses)}</strong></div>
+                    <div className="grid grid-cols-3 gap-3"><span className="text-slate-600">Net Profit</span><span>{formatCurrency(comp.original.profit)}</span><strong className={comp.updated.profit < 0 ? 'text-red-600' : 'text-emerald-700'}>{formatCurrency(comp.updated.profit)}</strong></div>
+                    <div className="grid grid-cols-3 gap-3"><span className="text-slate-600">Profit Margin</span><span>{comp.original.profitMargin.toFixed(1)}%</span><strong>{comp.updated.profitMargin.toFixed(1)}% ({comp.marginDelta >= 0 ? '+' : ''}{comp.marginDelta.toFixed(1)}%)</strong></div>
+                  </div>
+                  {comp.additionalGuests > 0 && comp.inventoryImpacts.length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <h4 className="text-xs font-bold uppercase text-navy-900 mb-2">Additional Inventory Required (+{comp.additionalGuests} Guests)</h4>
+                      {comp.inventoryImpacts.map((item) => (
+                        <div key={item.id} className="flex justify-between text-xs py-0.5">
+                          <span>{item.name}</span>
+                          <span className={`font-semibold ${item.isInsufficient ? 'text-red-600' : 'text-slate-900'}`}>+{item.additionalRequired} {item.unit} (Available: {item.availableQty} {item.unit})</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex justify-end pt-3 border-t">
+                    <button onClick={() => { const t = impactModalBooking; setImpactModalBooking(null); openEditModal(t); }} className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold">Modify Guest Count</button>
+                  </div>
+                </div>
+              );
+            })()}
+          </Modal>
+        </div>
+      );
+    }
+
+    function OwnerCalendar() {
+      const { bookings, maintenanceTasks, venues } = useData();
+      const [currentDate, setCurrentDate] = useState(new Date());
+      const [selectedVenueId, setSelectedVenueId] = useState('All');
+      const [selectedDayModal, setSelectedDayModal] = useState(null);
+
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Venue Scheduling & Monthly Calendar</h2><p className="text-sm text-slate-500">Click any date to inspect booked time slots, completed events, and maintenance blocks.</p></div>
+            <div className="flex items-center gap-3">
+              <select value={selectedVenueId} onChange={(e) => setSelectedVenueId(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium">
+                <option value="All">All Venues</option>
+                {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+              <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden">
+                <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} className="p-2 hover:bg-slate-100"><Icon name="chevLeft" className="w-4 h-4" /></button>
+                <span className="px-4 py-1.5 text-sm font-bold text-navy-900 min-w-[140px] text-center">{currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} className="p-2 hover:bg-slate-100"><Icon name="chevRight" className="w-4 h-4" /></button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
+            <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Available</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-navy-800" /> Reserved / Upcoming</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-400" /> Completed Event</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Maintenance Day</span>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-xs font-bold text-slate-600 py-2.5">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d}>{d}</div>)}
+            </div>
+            <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
+              {cells.map((cell, idx) => {
+                if (!cell) return <div key={`e-${idx}`} className="min-h-[100px] bg-slate-50/40" />;
+                const dayBookings = bookings.filter((b) => b.status !== 'Cancelled' && b.eventDate === cell.dateStr && (selectedVenueId === 'All' || b.venueId === selectedVenueId));
+                const dayMaint = maintenanceTasks.filter((m) => (m.scheduledDate === cell.dateStr || m.deadline === cell.dateStr) && (selectedVenueId === 'All' || m.venueId === selectedVenueId));
+                const isToday = cell.dateStr === todayStr;
+                return (
+                  <div key={cell.dateStr} onClick={() => setSelectedDayModal({ dateStr: cell.dateStr, dayBookings, dayMaint })} className={`min-h-[100px] p-2 cursor-pointer hover:bg-slate-50 flex flex-col justify-between ${isToday ? 'bg-amber-50/30' : ''}`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-xs font-semibold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? 'bg-navy-900 text-gold-400' : 'text-slate-700'}`}>{cell.day}</span>
+                      {dayBookings.length === 0 && dayMaint.length === 0 && <span className="text-[10px] text-emerald-700 font-medium hidden sm:inline">Open</span>}
+                    </div>
+                    <div className="space-y-1 mt-1">
+                      {dayBookings.map((bk) => <div key={bk.id} className={`px-1.5 py-0.5 rounded text-[10px] font-semibold truncate ${bk.status === 'Completed' ? 'bg-slate-200 text-slate-700' : 'bg-navy-900 text-white'}`}>{bk.customerName}</div>)}
+                      {dayMaint.map((m) => <div key={m.id} className="px-1.5 py-0.5 rounded text-[10px] font-semibold truncate bg-amber-100 text-amber-900">Maint: {m.category}</div>)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <Modal isOpen={Boolean(selectedDayModal)} onClose={() => setSelectedDayModal(null)} title={selectedDayModal ? `Schedule for ${formatDate(selectedDayModal.dateStr)}` : ''}>
+            {selectedDayModal && (
+              <div className="space-y-3">
+                {selectedDayModal.dayBookings.length === 0 && selectedDayModal.dayMaint.length === 0 ? (
+                  <div className="p-6 text-center bg-emerald-50/60 border border-emerald-200 rounded-xl text-sm font-semibold text-emerald-900">All Venues Available on This Date</div>
+                ) : (
+                  <>
+                    {selectedDayModal.dayBookings.map((bk) => (
+                      <div key={bk.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
+                        <div className="flex justify-between font-bold text-sm text-navy-900"><span>{bk.customerName}</span><span>{bk.status}</span></div>
+                        <p><strong>Venue:</strong> {bk.venueName} • <strong>Slot:</strong> {bk.timeSlot}</p>
+                        <p><strong>Event:</strong> {bk.eventType} • <strong>Guests:</strong> {bk.guestCount} • <strong>Revenue:</strong> {formatCurrency(bk.totalRevenue)}</p>
+                      </div>
+                    ))}
+                    {selectedDayModal.dayMaint.map((m) => (
+                      <div key={m.id} className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 text-xs space-y-1">
+                        <div className="flex justify-between font-bold text-sm text-amber-950"><span>Maintenance: {m.category}</span><span>{m.status}</span></div>
+                        <p>Venue: {m.venueName} • Vendor: {m.vendorName}</p>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+          </Modal>
+        </div>
+      );
+    }
+
+    function OwnerMaintenance() {
+      const { maintenanceTasks, venues, vendors, addMaintenanceTask, updateMaintenanceTask, deleteMaintenanceTask } = useData();
+      const { showToast } = useToast();
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [statusFilter, setStatusFilter] = useState('All');
+      const categories = ['Grass cutting', 'Garden maintenance', 'Hall cleaning', 'Washroom cleaning', 'Electrical repair', 'Furniture repair', 'Painting', 'Plumbing'];
+      const statuses = ['Pending', 'Assigned', 'In Progress', 'Completed'];
+      const [form, setForm] = useState({ venueId: venues[0]?.id || '', category: categories[0], vendorId: vendors[0]?.id || '', scheduledDate: new Date().toISOString().split('T')[0], deadline: new Date().toISOString().split('T')[0], estimatedCost: 350, status: 'Pending', notes: '' });
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      const overdue = maintenanceTasks.filter((t) => t.status !== 'Completed' && t.deadline && t.deadline < todayStr);
+      const filtered = maintenanceTasks.filter((t) => statusFilter === 'All' || t.status === statusFilter);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Banquet & Garden Maintenance</h2><p className="text-sm text-slate-500">Schedule turf care, sanitation, electrical & plumbing work, and monitor overdue tasks.</p></div>
+            <button onClick={() => setIsModalOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>New Maintenance Task</span></button>
+          </div>
+
+          {overdue.length > 0 && (
+            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
+              <p className="font-bold text-sm">{overdue.length} Overdue Maintenance Task(s)</p>
+              <p className="mt-0.5">{overdue.map((t) => `${t.category} (${t.venueName})`).join(' • ')}</p>
+            </div>
+          )}
+
+          {maintenanceTasks.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {['All', ...statuses].map((st) => <button key={st} onClick={() => setStatusFilter(st)} className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border ${statusFilter === st ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-200'}`}>{st}</button>)}
+            </div>
+          )}
+
+          {maintenanceTasks.length === 0 ? (
+            <EmptyState title="No maintenance tasks scheduled." description="Create maintenance tasks for lawn care, hall cleaning, electrical checks, and plumbing upkeep." actionLabel="Schedule First Task" onAction={() => setIsModalOpen(true)} />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filtered.map((task) => {
+                const isOverdue = task.status !== 'Completed' && task.deadline && task.deadline < todayStr;
+                return (
+                  <div key={task.id} className={`bg-white rounded-xl border p-5 shadow-sm flex flex-col justify-between ${isOverdue ? 'border-red-300' : 'border-slate-200'}`}>
+                    <div>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-base font-bold text-navy-900">{task.category}</h3>
+                            {isOverdue && <span className="px-2 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 rounded">OVERDUE</span>}
+                          </div>
+                          <p className="text-xs font-medium text-slate-600 mt-0.5">{task.venueName}</p>
+                        </div>
+                        <span className="text-sm font-bold text-navy-900">{formatCurrency(task.estimatedCost)}</span>
+                      </div>
+                      <div className="mt-3 text-xs text-slate-600 space-y-1">
+                        <p><strong>Assigned Vendor:</strong> {task.vendorName}</p>
+                        <p><strong>Deadline:</strong> {formatDate(task.deadline)}</p>
+                        {task.notes && <p className="italic text-slate-500">"{task.notes}"</p>}
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <select value={task.status} onChange={(e) => { updateMaintenanceTask(task.id, { status: e.target.value }); showToast(`Status updated to ${e.target.value}.`); }} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50">
+                        {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                      <div className="flex items-center gap-2">
+                        {task.status !== 'Completed' && <button onClick={() => { updateMaintenanceTask(task.id, { status: 'Completed' }); showToast('Task completed.'); }} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Complete</button>}
+                        <button onClick={() => { deleteMaintenanceTask(task.id); showToast('Task removed.', 'warning'); }} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Schedule Maintenance Task">
+            <form onSubmit={(e) => { e.preventDefault(); addMaintenanceTask({ ...form, estimatedCost: Number(form.estimatedCost) }); showToast('Maintenance task scheduled.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Venue *</label><select value={form.venueId} onChange={(e) => setForm({ ...form, venueId: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">{venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Category *</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Vendor</label><select value={form.vendorId} onChange={(e) => setForm({ ...form, vendorId: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="">Unassigned</option>{vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Estimated Cost (₹)</label><input type="number" min="0" value={form.estimatedCost} onChange={(e) => setForm({ ...form, estimatedCost: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Deadline *</label><input type="date" required value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">{statuses.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
+              </div>
+              <div><label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Create Task</button></div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 8. SHARED MODULES: VENDORS, INVENTORY, ANALYTICS (PURE SVG CHARTS), SETTINGS
+    // =========================================================================
+    function VendorMarketplaceModule() {
+      const { vendors, bookings, addVendor, updateVendor, deleteVendor, updateBooking } = useData();
+      const { showToast } = useToast();
+      const categories = ['Catering services', 'Cafeteria providers', 'DJ services', 'Lighting providers', 'Decoration providers', 'Sound and microphone providers', 'Cleaning services', 'Furniture and equipment suppliers', 'Event management services'];
+      const [search, setSearch] = useState('');
+      const [catFilter, setCatFilter] = useState('All');
+      const [onlyShortlisted, setOnlyShortlisted] = useState(false);
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [assignVendor, setAssignVendor] = useState(null);
+      const [selBkId, setSelBkId] = useState('');
+      const [form, setForm] = useState({ name: '', category: categories[0], contactPerson: '', phone: '', email: '', rateInfo: '', rating: 4.8 });
+
+      const filtered = vendors.filter((v) => {
+        const s = v.name.toLowerCase().includes(search.toLowerCase()) || v.category.toLowerCase().includes(search.toLowerCase());
+        return s && (catFilter === 'All' || v.category === catFilter) && (!onlyShortlisted || v.shortlisted);
+      });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Vendor Marketplace & Directory</h2><p className="text-sm text-slate-500">Shortlist partners, assign vendors to bookings, and track assignment volume.</p></div>
+            <button onClick={() => { setEditing(null); setForm({ name: '', category: categories[0], contactPerson: '', phone: '', email: '', rateInfo: '', rating: 4.8 }); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>Add Vendor</span></button>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="sm:col-span-5 relative"><Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-3" /><input type="text" placeholder="Search vendor..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div className="sm:col-span-4"><select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="All">All 9 Vendor Categories</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="sm:col-span-3"><button onClick={() => setOnlyShortlisted(!onlyShortlisted)} className={`w-full px-3 py-2 rounded-lg border text-xs font-semibold ${onlyShortlisted ? 'bg-navy-900 text-gold-400 border-navy-900' : 'bg-slate-50 text-slate-700 border-slate-300'}`}>{onlyShortlisted ? 'Shortlisted Only' : 'Filter: Shortlisted'}</button></div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map((v) => {
+              const count = bookings.filter((b) => (b.assignedVendors || []).includes(v.id)).length;
+              return (
+                <div key={v.id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">{v.category}</span>
+                          {v.isSample && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">Sample Directory</span>}
+                        </div>
+                        <h3 className="text-base font-bold text-navy-900 mt-2">{v.name}</h3>
+                      </div>
+                      <button onClick={() => updateVendor(v.id, { shortlisted: !v.shortlisted })} className={`p-1.5 rounded-lg border ${v.shortlisted ? 'bg-amber-50 border-amber-300 text-amber-600' : 'border-slate-200 text-slate-400'}`}><Icon name="star" className="w-4 h-4" /></button>
+                    </div>
+                    <div className="mt-3 space-y-1 text-xs text-slate-600">
+                      <p><strong>Contact:</strong> {v.contactPerson}</p>
+                      <p><strong>Phone:</strong> {v.phone}</p>
+                      <p><strong>Email:</strong> {v.email}</p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span className="font-semibold text-navy-900">Rate: {v.rateInfo || 'Custom'}</span>
+                      <span className="font-bold text-navy-900">{Number(v.rating).toFixed(1)} ★</span>
+                    </div>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">{count} {count === 1 ? 'Booking' : 'Bookings'}</span>
+                    <div className="flex items-center gap-1.5">
+                      {bookings.length > 0 && <button onClick={() => { setAssignVendor(v); setSelBkId(bookings[0].id); }} className="px-2.5 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">Assign</button>}
+                      <button onClick={() => { setEditing(v); setForm(v); setIsModalOpen(true); }} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><Icon name="edit" className="w-4 h-4" /></button>
+                      <button onClick={() => { deleteVendor(v.id); showToast('Vendor removed.', 'warning'); }} className="p-1.5 rounded-lg text-slate-500 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Edit Vendor' : 'Add New Vendor'}>
+            <form onSubmit={(e) => { e.preventDefault(); editing ? updateVendor(editing.id, form) : addVendor(form); showToast('Vendor saved.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Company Name *</label><input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Category *</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Contact *</label><input type="text" required value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Phone *</label><input type="text" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Rate Info</label><input type="text" value={form.rateInfo} onChange={(e) => setForm({ ...form, rateInfo: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Save Vendor</button></div>
+            </form>
+          </Modal>
+
+          <Modal isOpen={Boolean(assignVendor)} onClose={() => setAssignVendor(null)} title={`Assign ${assignVendor?.name || 'Vendor'} to Event`} maxWidth="max-w-md">
+            <div className="space-y-4">
+              <select value={selBkId} onChange={(e) => setSelBkId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">{bookings.map((b) => <option key={b.id} value={b.id}>{b.customerName} — {b.eventDate}</option>)}</select>
+              <div className="flex justify-end gap-2">
+                <button onClick={() => setAssignVendor(null)} className="px-4 py-2 rounded-lg border text-xs">Cancel</button>
+                <button onClick={() => { const bk = bookings.find((b) => b.id === selBkId); if (bk) { updateBooking(bk.id, { assignedVendors: Array.from(new Set([...(bk.assignedVendors || []), assignVendor.id])) }); showToast(`Assigned ${assignVendor.name}.`); } setAssignVendor(null); }} className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold">Confirm Assignment</button>
+              </div>
+            </div>
+          </Modal>
+        </div>
+      );
+    }
+
+    function InventoryModule() {
+      const { ingredients, bookings, cateringOrders, addIngredient, updateIngredient, deleteIngredient } = useData();
+      const { showToast } = useToast();
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [form, setForm] = useState({ name: '', availableQty: 0, unit: 'kg', minStock: 10, purchasePrice: 5, perGuestUsage: 0.15 });
+
+      const totalUpcomingGuests = bookings.filter((b) => b.status === 'Confirmed' || b.status === 'Pending').reduce((s, b) => s + (Number(b.guestCount) || 0), 0) + cateringOrders.filter((o) => o.status !== 'Completed').reduce((s, o) => s + (Number(o.guestCount) || 0), 0);
+      const outCount = ingredients.filter((i) => Number(i.availableQty) <= 0).length;
+      const lowCount = ingredients.filter((i) => Number(i.availableQty) > 0 && Number(i.availableQty) <= Number(i.minStock)).length;
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Ingredients & Stock Inventory</h2><p className="text-sm text-slate-500">Track manual stock levels, minimum reorder thresholds, and estimated event consumption.</p></div>
+            <button onClick={() => { setEditing(null); setForm({ name: '', availableQty: 0, unit: 'kg', minStock: 10, purchasePrice: 5, perGuestUsage: 0.15 }); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>Add Ingredient</span></button>
+          </div>
+
+          {ingredients.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-xl border border-slate-200"><span className="text-xs text-slate-500">Total Stock Items</span><p className="text-2xl font-bold text-navy-900 mt-0.5">{ingredients.length}</p></div>
+              <div className="bg-white p-4 rounded-xl border border-amber-200"><span className="text-xs text-amber-800">Low Stock Alerts</span><p className="text-2xl font-bold text-amber-700 mt-0.5">{lowCount}</p></div>
+              <div className="bg-white p-4 rounded-xl border border-red-200"><span className="text-xs text-red-800">Out of Stock</span><p className="text-2xl font-bold text-red-600 mt-0.5">{outCount}</p></div>
+            </div>
+          )}
+
+          {ingredients.length === 0 ? (
+            <EmptyState title="No ingredients added yet." description="Inventory starts empty. Add ingredients manually with available quantities, minimum stock alerts, and unit prices." actionLabel="Add First Ingredient" onAction={() => setIsModalOpen(true)} />
+          ) : (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="py-3.5 px-4">Ingredient</th><th className="py-3.5 px-4">Available</th><th className="py-3.5 px-4">Min Stock</th><th className="py-3.5 px-4">Est. Event Need</th><th className="py-3.5 px-4">Unit Price</th><th className="py-3.5 px-4">Status</th><th className="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {ingredients.map((item) => {
+                      const qty = Number(item.availableQty) || 0;
+                      const min = Number(item.minStock) || 0;
+                      const est = (totalUpcomingGuests * (Number(item.perGuestUsage) || 0.15)).toFixed(1);
+                      return (
+                        <tr key={item.id} className="hover:bg-slate-50/70">
+                          <td className="py-3.5 px-4 font-semibold text-navy-900">{item.name} {item.isDemo && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded">DEMO</span>}</td>
+                          <td className="py-3.5 px-4 font-bold">{qty} {item.unit}</td>
+                          <td className="py-3.5 px-4 text-slate-600">{min} {item.unit}</td>
+                          <td className="py-3.5 px-4 text-slate-700">{est} {item.unit}</td>
+                          <td className="py-3.5 px-4 text-slate-700">{formatCurrencyExact(item.purchasePrice)}</td>
+                          <td className="py-3.5 px-4">
+                            {qty <= 0 ? <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Out of Stock</span> : qty <= min ? <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Low Stock</span> : <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Available</span>}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button onClick={() => { setEditing(item); setForm(item); setIsModalOpen(true); }} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><Icon name="edit" className="w-4 h-4" /></button>
+                            <button onClick={() => { deleteIngredient(item.id); showToast('Ingredient deleted.', 'warning'); }} className="p-1.5 rounded-lg text-slate-500 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Update Ingredient' : 'Add New Ingredient'}>
+            <form onSubmit={(e) => { e.preventDefault(); const p = { ...form, availableQty: Number(form.availableQty), minStock: Number(form.minStock), purchasePrice: Number(form.purchasePrice), perGuestUsage: Number(form.perGuestUsage) }; editing ? updateIngredient(editing.id, p) : addIngredient(p); showToast('Ingredient saved.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Ingredient Name *</label><input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Unit *</label><select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="kg">kg</option><option value="L">L</option><option value="pcs">pcs</option><option value="boxes">boxes</option></select></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Available Qty *</label><input type="number" step="0.1" min="0" required value={form.availableQty} onChange={(e) => setForm({ ...form, availableQty: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Min Stock *</label><input type="number" step="0.1" min="0" required value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Unit Price (₹) *</label><input type="number" step="0.01" min="0" required value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Save Ingredient</button></div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    function AnalyticsReportModule() {
+      const { bookings, cateringOrders, vendors, ingredients } = useData();
+      const activeBookings = bookings.filter((b) => b.status !== 'Cancelled');
+
+      const data = useMemo(() => {
+        const map = {};
+        activeBookings.forEach((b) => {
+          const m = (b.eventDate || '').slice(0, 7) || 'Unscheduled';
+          if (!map[m]) map[m] = { month: m, revenue: 0, expenses: 0, profit: 0, events: 0 };
+          map[m].revenue += Number(b.totalRevenue) || 0;
+          map[m].expenses += Number(b.totalExpenses) || 0;
+          map[m].profit += Number(b.profit) || 0;
+          map[m].events += 1;
+        });
+        cateringOrders.forEach((o) => {
+          const m = (o.eventDate || '').slice(0, 7) || 'Unscheduled';
+          if (!map[m]) map[m] = { month: m, revenue: 0, expenses: 0, profit: 0, events: 0 };
+          const calc = calculateCateringProfitability(o);
+          map[m].revenue += calc.totalRevenue;
+          map[m].expenses += calc.totalFoodCost + calc.additionalExpenses;
+          map[m].profit += calc.grossProfit;
+          map[m].events += 1;
+        });
+        const series = Object.values(map).sort((a, b) => a.month.localeCompare(b.month));
+        const totalRevenue = series.reduce((s, x) => s + x.revenue, 0);
+        const totalExpenses = series.reduce((s, x) => s + x.expenses, 0);
+        const grossProfit = totalRevenue - totalExpenses;
+        const profitMargin = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+        const peakMonth = series.length ? [...series].sort((a, b) => b.events - a.events)[0] : null;
+        const leastMonth = series.length ? [...series].sort((a, b) => a.events - b.events)[0] : null;
+        const venueCounts = {};
+        activeBookings.forEach((b) => { venueCounts[b.venueName] = (venueCounts[b.venueName] || 0) + 1; });
+        const mostBookedVenue = Object.entries(venueCounts).sort((a, b) => b[1] - a[1])[0] || null;
+        const outstanding = activeBookings.reduce((s, b) => s + (Number(b.remainingPayment) || 0), 0);
+        return { series, totalRevenue, totalExpenses, grossProfit, profitMargin, peakMonth, leastMonth, mostBookedVenue, outstanding };
+      }, [activeBookings, cateringOrders]);
+
+      if (activeBookings.length === 0 && cateringOrders.length === 0) {
+        return (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-navy-900">Financial & Operational Analytics</h2>
+            <EmptyState title="No business data available yet. Add your first booking to see analytics." description="EVENTORA never fabricates charts or financial numbers. Record an event booking or catering order to generate live reports." />
+          </div>
+        );
+      }
+
+      const maxVal = Math.max(1, ...data.series.map((s) => Math.max(s.revenue, s.expenses)));
+      const maxEvents = Math.max(1, ...data.series.map((s) => s.events));
+
+      return (
+        <div className="space-y-6">
+          <div><h2 className="text-xl font-bold text-navy-900">Financial & Operational Analytics</h2><p className="text-sm text-slate-500">Dynamic visualizations generated strictly from actual recorded business data.</p></div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Total Revenue</span><p className="text-2xl font-bold text-navy-900 mt-1">{formatCurrency(data.totalRevenue)}</p></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Total Expenses</span><p className="text-2xl font-bold text-slate-800 mt-1">{formatCurrency(data.totalExpenses)}</p></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Gross Profit</span><p className={`text-2xl font-bold mt-1 ${data.grossProfit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{formatCurrency(data.grossProfit)}</p></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Profit Margin</span><p className="text-2xl font-bold text-navy-900 mt-1">{data.profitMargin.toFixed(1)}%</p></div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="bg-white p-4 rounded-xl border border-slate-200"><span className="text-slate-500 block">Peak Booking Month</span><strong className="text-sm text-navy-900 mt-1 block">{data.peakMonth ? `${data.peakMonth.month} (${data.peakMonth.events} events)` : 'N/A'}</strong></div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200"><span className="text-slate-500 block">Least Active Month</span><strong className="text-sm text-navy-900 mt-1 block">{data.leastMonth ? `${data.leastMonth.month} (${data.leastMonth.events} events)` : 'N/A'}</strong></div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200"><span className="text-slate-500 block">Most Booked Venue</span><strong className="text-sm text-navy-900 mt-1 block">{data.mostBookedVenue ? `${data.mostBookedVenue[0]} (${data.mostBookedVenue[1]})` : 'Catering Direct'}</strong></div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200"><span className="text-slate-500 block">Outstanding Payments</span><strong className="text-sm text-amber-700 mt-1 block">{formatCurrency(data.outstanding)}</strong></div>
+          </div>
+
+          {/* Crisp Responsive SVG Bar & Trend Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold text-navy-900">Monthly Revenue, Expenses & Profit</h3>
+                <div className="flex items-center gap-3 text-[11px] font-medium">
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 bg-navy-900 inline-block rounded-sm" /> Revenue</span>
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 bg-slate-400 inline-block rounded-sm" /> Expenses</span>
+                  <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 bg-gold-500 inline-block rounded-sm" /> Profit</span>
+                </div>
+              </div>
+              <div className="h-64 flex items-end justify-around gap-3 pt-6 pb-2 px-2 border-b border-slate-200">
+                {data.series.map((item) => {
+                  const revH = Math.max(4, Math.round((item.revenue / maxVal) * 180));
+                  const expH = Math.max(4, Math.round((item.expenses / maxVal) * 180));
+                  const profH = Math.max(4, Math.round((Math.max(0, item.profit) / maxVal) * 180));
+                  return (
+                    <div key={item.month} className="flex flex-col items-center flex-1">
+                      <div className="flex items-end gap-1.5 h-48">
+                        <div title={`Revenue: ${formatCurrency(item.revenue)}`} style={{ height: `${revH}px` }} className="w-4 sm:w-5 bg-navy-900 rounded-t" />
+                        <div title={`Expenses: ${formatCurrency(item.expenses)}`} style={{ height: `${expH}px` }} className="w-4 sm:w-5 bg-slate-400 rounded-t" />
+                        <div title={`Profit: ${formatCurrency(item.profit)}`} style={{ height: `${profH}px` }} className="w-4 sm:w-5 bg-gold-500 rounded-t" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-slate-600 mt-2">{item.month}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 className="text-sm font-bold text-navy-900 mb-4">Monthly Event Volume Breakdown</h3>
+              <div className="space-y-3 pt-2">
+                {data.series.map((item) => (
+                  <div key={item.month} className="space-y-1">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-navy-900">{item.month}</span>
+                      <span className="text-slate-600">{item.events} {item.events === 1 ? 'Event' : 'Events'} • {formatCurrency(item.profit)} Profit</span>
+                    </div>
+                    <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div style={{ width: `${Math.round((item.events / maxEvents) * 100)}%` }} className="h-full bg-navy-900 rounded-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SettingsModule() {
+      const { currentUser, updateProfile } = useAuth();
+      const { demoModeActive, loadDemoData, clearDemoData, resetAllAccountData } = useData();
+      const { showToast } = useToast();
+      const [name, setName] = useState(currentUser?.name || '');
+      const [businessName, setBusinessName] = useState(currentUser?.businessName || '');
+
+      return (
+        <div className="max-w-3xl space-y-6">
+          <div><h2 className="text-xl font-bold text-navy-900">Workspace & Account Settings</h2><p className="text-sm text-slate-500">Manage profile identity, isolated LocalStorage data, and Demo Mode controls.</p></div>
+          <form onSubmit={(e) => { e.preventDefault(); updateProfile({ name: name.trim(), businessName: businessName.trim() }); showToast('Profile updated.'); }} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h3 className="text-sm font-bold text-navy-900 border-b pb-2">Operator Profile</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label className="block text-xs font-semibold text-slate-700 mb-1">Display Name</label><input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              <div><label className="block text-xs font-semibold text-slate-700 mb-1">Business Name</label><input type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold">Save Profile</button>
+          </form>
+
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h3 className="text-sm font-bold text-navy-900 border-b pb-2">Demo Data & Account Storage Controls</h3>
+            <div className="flex flex-wrap gap-3">
+              {!demoModeActive ? (
+                <button onClick={() => { loadDemoData(); showToast('Demo data loaded.'); }} className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold">Load Demo Data</button>
+              ) : (
+                <button onClick={() => { clearDemoData(); showToast('Demo data cleared.', 'warning'); }} className="px-4 py-2 rounded-lg bg-amber-500 text-navy-950 text-xs font-semibold">Clear Demo Data</button>
+              )}
+              <button onClick={() => { resetAllAccountData(); showToast('All account data wiped clean.', 'warning'); }} className="px-4 py-2 rounded-lg border border-red-300 bg-red-50 text-red-800 text-xs font-semibold">Reset Entire Account to Empty</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 9. CATERING & EVENT MANAGER MODULES
+    // =========================================================================
+    function CateringOverview({ setActiveTab }) {
+      const { cateringOrders, menuItems, ingredients } = useData();
+      if (cateringOrders.length === 0 && menuItems.length === 0 && ingredients.length === 0) {
+        return (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-navy-900">Catering & Cafeteria Operations</h2>
+            <EmptyState title="No catering orders or menu packages yet." description="Add your first catering order, build your menu packages, or open the Pricing Calculator." actionLabel="Open Pricing Calculator" onAction={() => setActiveTab('calculator')} />
+          </div>
+        );
+      }
+
+      let rev = 0, exp = 0, guests = 0;
+      cateringOrders.forEach((o) => { const c = calculateCateringProfitability(o); rev += c.totalRevenue; exp += c.totalFoodCost + c.additionalExpenses; guests += c.guestCount; });
+      const profit = rev - exp;
+      const lowStock = ingredients.filter((i) => Number(i.availableQty) <= Number(i.minStock)).length;
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Catering & Cafeteria Overview</h2><p className="text-sm text-slate-500">Real-time catering revenue, kitchen margins, and ingredient readiness.</p></div>
+            <div className="flex gap-2">
+              <button onClick={() => setActiveTab('calculator')} className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-navy-900">Pricing Calculator</button>
+              <button onClick={() => setActiveTab('orders')} className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold">+ New Catering Order</button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Active Orders</span><p className="text-2xl font-bold text-navy-900 mt-1">{cateringOrders.length}</p><span className="text-xs text-slate-500">{guests} Covers</span></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Catering Revenue</span><p className="text-2xl font-bold text-navy-900 mt-1">{formatCurrency(rev)}</p><span className="text-xs text-slate-500">Costs: {formatCurrency(exp)}</span></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Gross Profit</span><p className={`text-2xl font-bold mt-1 ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{formatCurrency(profit)}</p><span className="text-xs text-slate-500">{rev > 0 ? ((profit / rev) * 100).toFixed(1) : '0.0'}% Margin</span></div>
+            <div className="bg-white p-5 rounded-xl border border-slate-200"><span className="text-xs font-medium text-slate-500 uppercase">Stock Alerts</span><p className={`text-2xl font-bold mt-1 ${lowStock > 0 ? 'text-amber-700' : 'text-navy-900'}`}>{lowStock}</p><span className="text-xs text-slate-500">Low / Out-of-Stock</span></div>
+          </div>
+        </div>
+      );
+    }
+
+    function CateringCalculator() {
+      const [guestCount, setGuestCount] = useState(250);
+      const [sellingPricePerGuest, setSellingPricePerGuest] = useState(65);
+      const [foodCostPerGuest, setFoodCostPerGuest] = useState(28);
+      const [transportCost, setTransportCost] = useState(400);
+      const [labourCost, setLabourCost] = useState(1200);
+      const [equipmentCost, setEquipmentCost] = useState(350);
+      const [otherCost, setOtherCost] = useState(150);
+
+      const res = calculateCateringProfitability({ guestCount, sellingPricePerGuest, foodCostPerGuest, transportCost, labourCost, equipmentCost, otherCost });
+
+      return (
+        <div className="space-y-6">
+          <div><h2 className="text-xl font-bold text-navy-900">Interactive Catering Profitability Calculator</h2><p className="text-sm text-slate-500">Simulate guest count revisions, menu pricing, and logistics overhead in real time.</p></div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+              <div>
+                <div className="flex justify-between items-center mb-1.5"><label className="text-xs font-bold uppercase text-navy-900">Expected Guest Count</label><span className="text-sm font-bold bg-slate-100 px-2.5 py-0.5 rounded">{guestCount} Guests</span></div>
+                <input type="range" min="20" max="1000" step="5" value={guestCount} onChange={(e) => setGuestCount(Number(e.target.value))} className="w-full accent-navy-900" />
+                <input type="number" min="1" value={guestCount} onChange={(e) => setGuestCount(Math.max(0, Number(e.target.value)))} className="mt-2 w-36 px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+              </div>
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t">
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Selling Price / Guest (₹)</label><input type="number" min="0" step="0.5" value={sellingPricePerGuest} onChange={(e) => setSellingPricePerGuest(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold" /></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">Food Cost / Guest (₹)</label><input type="number" min="0" step="0.5" value={foodCostPerGuest} onChange={(e) => setFoodCostPerGuest(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold" /></div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t">
+                <div><label className="block text-xs text-slate-600 mb-1">Transport (₹)</label><input type="number" min="0" value={transportCost} onChange={(e) => setTransportCost(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs text-slate-600 mb-1">Labour (₹)</label><input type="number" min="0" value={labourCost} onChange={(e) => setLabourCost(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs text-slate-600 mb-1">Equipment (₹)</label><input type="number" min="0" value={equipmentCost} onChange={(e) => setEquipmentCost(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+                <div><label className="block text-xs text-slate-600 mb-1">Other (₹)</label><input type="number" min="0" value={otherCost} onChange={(e) => setOtherCost(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              </div>
+            </div>
+            <div className="lg:col-span-5 bg-navy-900 text-white p-6 rounded-xl shadow-md space-y-4">
+              <div className="text-gold-400 text-xs font-bold uppercase tracking-wider">Real-Time P&L Breakdown</div>
+              <div className="flex justify-between py-2 border-b border-navy-800 text-sm"><span className="text-slate-300">Total Revenue ({res.guestCount} × {formatCurrencyExact(res.sellingPricePerGuest)})</span><strong>{formatCurrencyExact(res.totalRevenue)}</strong></div>
+              <div className="flex justify-between py-2 border-b border-navy-800 text-sm"><span className="text-slate-300">Total Food Cost ({res.guestCount} × {formatCurrencyExact(res.foodCostPerGuest)})</span><span>-{formatCurrencyExact(res.totalFoodCost)}</span></div>
+              <div className="flex justify-between py-2 border-b border-navy-800 text-sm"><span className="text-slate-300">Additional Expenses</span><span>-{formatCurrencyExact(res.additionalExpenses)}</span></div>
+              <div className="pt-2 flex items-baseline justify-between"><span className="font-bold text-gold-400">Gross Profit</span><span className={`text-2xl font-bold ${res.grossProfit < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{formatCurrencyExact(res.grossProfit)}</span></div>
+              <div className="flex justify-between bg-navy-950/70 p-3.5 rounded-lg border border-navy-800"><span className="text-xs text-slate-300">Profit Margin (%)</span><strong className="text-lg text-gold-400">{res.profitMargin.toFixed(2)}%</strong></div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CateringOrders() {
+      const { cateringOrders, menuItems, ingredients, addCateringOrder, updateCateringOrder, deleteCateringOrder } = useData();
+      const { showToast } = useToast();
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [form, setForm] = useState({ eventName: '', clientName: '', venueName: '', eventDate: '', guestCount: 150, menuName: menuItems[0]?.name || 'Custom Banquet Menu', sellingPricePerGuest: 60, foodCostPerGuest: 25, transportCost: 350, labourCost: 900, equipmentCost: 250, otherCost: 100, status: 'Confirmed' });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Catering Event Orders</h2><p className="text-sm text-slate-500">Manage event meal production, track guest adjustments, and calculate ingredient requirements.</p></div>
+            <button onClick={() => { setEditing(null); setForm({ eventName: '', clientName: '', venueName: '', eventDate: '', guestCount: 150, menuName: menuItems[0]?.name || 'Custom Banquet Menu', sellingPricePerGuest: 60, foodCostPerGuest: 25, transportCost: 350, labourCost: 900, equipmentCost: 250, otherCost: 100, status: 'Confirmed' }); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>New Catering Order</span></button>
+          </div>
+          {cateringOrders.length === 0 ? (
+            <EmptyState title="No catering orders recorded." description="Create an event catering order to compute food costs, ingredient demand, and profit margins." actionLabel="Create First Order" onAction={() => setIsModalOpen(true)} />
+          ) : (
+            <div className="space-y-4">
+              {cateringOrders.map((o) => {
+                const calc = calculateCateringProfitability(o);
+                const delta = o.guestCount - (o.originalGuests ?? o.guestCount);
+                return (
+                  <div key={o.id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-bold text-navy-900">{o.eventName}</h3>
+                          {o.isDemo && <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded">DEMO</span>}
+                          {delta !== 0 && <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">Guest Revision: {delta > 0 ? `+${delta}` : delta}</span>}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">Client: <strong>{o.clientName}</strong> • {o.venueName} • {formatDate(o.eventDate)} • Menu: {o.menuName}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={() => { setEditing(o); setForm(o); setIsModalOpen(true); }} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Edit / Adjust Guests</button>
+                        <button onClick={() => { deleteCateringOrder(o.id); showToast('Order deleted.', 'warning'); }} className="p-1.5 text-slate-400 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3 rounded-lg bg-slate-50 border text-xs">
+                      <div><span className="text-slate-500 block">Guests</span><strong>{calc.guestCount}</strong></div>
+                      <div><span className="text-slate-500 block">Revenue</span><strong>{formatCurrency(calc.totalRevenue)}</strong></div>
+                      <div><span className="text-slate-500 block">Total Costs</span><strong>{formatCurrency(calc.totalFoodCost + calc.additionalExpenses)}</strong></div>
+                      <div><span className="text-slate-500 block">Gross Profit</span><strong className={calc.grossProfit < 0 ? 'text-red-600' : 'text-emerald-700'}>{formatCurrency(calc.grossProfit)}</strong></div>
+                      <div><span className="text-slate-500 block">Margin</span><strong>{calc.profitMargin.toFixed(1)}%</strong></div>
+                    </div>
+                    {ingredients.length > 0 && <div className="text-xs text-slate-600"><strong>Ingredient Requirements:</strong> {ingredients.map((i) => `${i.name}: ${(calc.guestCount * (Number(i.perGuestUsage) || 0.15)).toFixed(1)} ${i.unit}`).join(' • ')}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Edit Catering Order' : 'New Catering Order'}>
+            <form onSubmit={(e) => { e.preventDefault(); const p = { ...form, guestCount: Number(form.guestCount), sellingPricePerGuest: Number(form.sellingPricePerGuest), foodCostPerGuest: Number(form.foodCostPerGuest), transportCost: Number(form.transportCost), labourCost: Number(form.labourCost), equipmentCost: Number(form.equipmentCost), otherCost: Number(form.otherCost) }; editing ? updateCateringOrder(editing.id, p) : addCateringOrder(p); showToast('Catering order saved.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Event Name *</label><input type="text" required value={form.eventName} onChange={(e) => setForm({ ...form, eventName: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Client Name *</label><input type="text" required value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Venue</label><input type="text" value={form.venueName} onChange={(e) => setForm({ ...form, venueName: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Event Date *</label><input type="date" required value={form.eventDate} onChange={(e) => setForm({ ...form, eventDate: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-bold mb-1">Guest Count *</label><input type="number" min="1" required value={form.guestCount} onChange={(e) => setForm({ ...form, guestCount: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border-2 border-navy-800 text-sm font-bold" /></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Menu Name</label><input type="text" value={form.menuName} onChange={(e) => setForm({ ...form, menuName: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Price / Guest (₹)</label><input type="number" min="0" value={form.sellingPricePerGuest} onChange={(e) => setForm({ ...form, sellingPricePerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Food Cost / Guest (₹)</label><input type="number" min="0" value={form.foodCostPerGuest} onChange={(e) => setForm({ ...form, foodCostPerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Save Order</button></div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    function CateringMenu() {
+      const { menuItems, addMenuItem, updateMenuItem, deleteMenuItem } = useData();
+      const { showToast } = useToast();
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [form, setForm] = useState({ name: '', category: 'Main Course', sellingPricePerGuest: 55, foodCostPerGuest: 22, description: '' });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Menu & Per-Guest Pricing Management</h2><p className="text-sm text-slate-500">Configure banquet packages, per-guest selling rates, and direct food preparation costs.</p></div>
+            <button onClick={() => { setEditing(null); setForm({ name: '', category: 'Main Course', sellingPricePerGuest: 55, foodCostPerGuest: 22, description: '' }); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>Add Menu Package</span></button>
+          </div>
+          {menuItems.length === 0 ? (
+            <EmptyState title="No menu packages configured." description="Create reusable catering packages with per-guest selling price and kitchen prep cost." actionLabel="Add First Menu Package" onAction={() => setIsModalOpen(true)} />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {menuItems.map((item) => {
+                const unitProfit = Number(item.sellingPricePerGuest) - Number(item.foodCostPerGuest);
+                return (
+                  <div key={item.id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                    <div>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">{item.category}</span>
+                      <h3 className="text-base font-bold text-navy-900 mt-2">{item.name}</h3>
+                      <p className="text-xs text-slate-500 mt-1">{item.description}</p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t space-y-1.5 text-xs">
+                      <div className="flex justify-between"><span>Client Rate:</span><strong>{formatCurrencyExact(item.sellingPricePerGuest)} / guest</strong></div>
+                      <div className="flex justify-between"><span>Prep Cost:</span><strong>{formatCurrencyExact(item.foodCostPerGuest)} / guest</strong></div>
+                      <div className="flex justify-between"><span>Unit Profit:</span><strong className="text-emerald-700">{formatCurrencyExact(unitProfit)}</strong></div>
+                      <div className="flex justify-end gap-1 pt-2">
+                        <button onClick={() => { setEditing(item); setForm(item); setIsModalOpen(true); }} className="p-1.5 text-slate-600"><Icon name="edit" className="w-4 h-4" /></button>
+                        <button onClick={() => { deleteMenuItem(item.id); showToast('Package deleted.', 'warning'); }} className="p-1.5 text-slate-500 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Edit Menu Package' : 'Add Menu Package'}>
+            <form onSubmit={(e) => { e.preventDefault(); const p = { ...form, sellingPricePerGuest: Number(form.sellingPricePerGuest), foodCostPerGuest: Number(form.foodCostPerGuest) }; editing ? updateMenuItem(editing.id, p) : addMenuItem(p); showToast('Menu saved.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Package Name *</label><input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Category</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm"><option>Main Course</option><option>Buffet</option><option>Appetizers</option><option>Cafeteria Combo</option></select></div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Selling Price / Guest (₹)</label><input type="number" step="0.5" min="0" value={form.sellingPricePerGuest} onChange={(e) => setForm({ ...form, sellingPricePerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Food Cost / Guest (₹)</label><input type="number" step="0.5" min="0" value={form.foodCostPerGuest} onChange={(e) => setForm({ ...form, foodCostPerGuest: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+              </div>
+              <div><label className="block text-xs font-semibold mb-1">Description</label><textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Save</button></div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    function ManagerDashboard() {
+      const { bookings, vendors, eventTasks, addEventTask, updateEventTask, deleteEventTask } = useData();
+      const { showToast } = useToast();
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [filterBk, setFilterBk] = useState('All');
+      const taskCats = ['Catering Coordination', 'DJ & Sound', 'Lighting & Decor', 'Equipment', 'Venue Setup'];
+      const [form, setForm] = useState({ bookingId: bookings[0]?.id || '', eventName: '', category: taskCats[0], title: '', dueDate: new Date().toISOString().split('T')[0], priority: 'High', notes: '' });
+
+      if (bookings.length === 0 && eventTasks.length === 0) {
+        return (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-navy-900">Event Execution & Production Control</h2>
+            <EmptyState title="No assigned events or checklists yet." description="Create an operational checklist item or load demo data to inspect multi-vendor event coordination." actionLabel="Add Checklist Item" onAction={() => setIsModalOpen(true)} />
+          </div>
+        );
+      }
+
+      const filteredTasks = eventTasks.filter((t) => filterBk === 'All' || t.bookingId === filterBk);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-xl font-bold text-navy-900">Event Execution & Production Control</h2><p className="text-sm text-slate-500">Coordinate assigned events, DJ/sound/lighting vendors, catering schedules, and checklists.</p></div>
+            <button onClick={() => { setForm({ bookingId: bookings[0]?.id || '', eventName: bookings[0]?.customerName || 'Custom Event', category: taskCats[0], title: '', dueDate: new Date().toISOString().split('T')[0], priority: 'High', notes: '' }); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 text-white text-sm font-semibold"><Icon name="plus" className="w-4 h-4 text-gold-400" /><span>Add Checklist Task</span></button>
+          </div>
+
+          {bookings.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {bookings.map((bk) => {
+                const assigned = vendors.filter((v) => (bk.assignedVendors || []).includes(v.id));
+                return (
+                  <div key={bk.id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div className="flex justify-between items-start">
+                      <div><h4 className="text-base font-bold text-navy-900">{bk.customerName}</h4><p className="text-xs text-slate-600">{bk.eventType} • <strong>{bk.venueName}</strong></p></div>
+                      <span className="px-2.5 py-1 rounded-md bg-navy-900 text-gold-400 text-xs font-semibold">{formatDate(bk.eventDate)}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-lg border">
+                      <div><span className="text-slate-500 block">Time Slot</span><strong>{bk.timeSlot}</strong></div>
+                      <div><span className="text-slate-500 block">Headcount</span><strong>{bk.guestCount} Guests</strong></div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {assigned.length === 0 ? <span className="text-xs text-slate-400">No vendors assigned yet.</span> : assigned.map((v) => <span key={v.id} className="px-2 py-0.5 rounded bg-navy-900/5 border text-[11px] font-medium text-navy-900">{v.name} ({v.category})</span>)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center justify-between">
+              <h3 className="text-sm font-bold text-navy-900">Run-of-Show Execution Checklist ({eventTasks.filter((t) => t.completed).length}/{eventTasks.length} Done)</h3>
+              {bookings.length > 0 && <select value={filterBk} onChange={(e) => setFilterBk(e.target.value)} className="px-3 py-1.5 rounded-lg border text-xs"><option value="All">All Events</option>{bookings.map((b) => <option key={b.id} value={b.id}>{b.customerName}</option>)}</select>}
+            </div>
+            <div className="divide-y divide-slate-100">
+              {filteredTasks.map((t) => (
+                <div key={t.id} className="p-4 flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <input type="checkbox" checked={t.completed} onChange={() => updateEventTask(t.id, { completed: !t.completed })} className="mt-1 w-4 h-4 accent-navy-900 cursor-pointer" />
+                    <div>
+                      <span className={`text-sm font-semibold ${t.completed ? 'line-through text-slate-400' : 'text-navy-900'}`}>{t.title}</span>
+                      <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">{t.category}</span>
+                      <p className="text-xs text-slate-500 mt-0.5">Event: <strong>{t.eventName}</strong> • Due: {formatDate(t.dueDate)} • Priority: {t.priority}</p>
+                    </div>
+                  </div>
+                  <button onClick={() => { deleteEventTask(t.id); showToast('Task deleted.', 'warning'); }} className="p-1.5 text-slate-400 hover:text-red-600"><Icon name="trash" className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Add Event Checklist Item">
+            <form onSubmit={(e) => { e.preventDefault(); const m = bookings.find((b) => b.id === form.bookingId); addEventTask({ ...form, eventName: m ? `${m.customerName} — ${m.eventType}` : form.eventName || 'Custom Event' }); showToast('Checklist item added.'); setIsModalOpen(false); }} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Linked Event</label>{bookings.length > 0 ? <select value={form.bookingId} onChange={(e) => setForm({ ...form, bookingId: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm">{bookings.map((b) => <option key={b.id} value={b.id}>{b.customerName}</option>)}</select> : <input type="text" required value={form.eventName} onChange={(e) => setForm({ ...form, eventName: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" />}</div>
+                <div><label className="block text-xs font-semibold mb-1">Category</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm">{taskCats.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+              </div>
+              <div><label className="block text-xs font-semibold mb-1">Task Description *</label><input type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-semibold mb-1">Due Date</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm" /></div>
+                <div><label className="block text-xs font-semibold mb-1">Priority</label><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full px-3 py-2 rounded-lg border text-sm"><option>High</option><option>Medium</option><option>Normal</option></select></div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t"><button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-sm font-semibold">Add Item</button></div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 10. ROOT APPLICATION SHELL
+    // =========================================================================
+    function MainApp() {
+      const { currentUser } = useAuth();
+      const [publicMode, setPublicMode] = useState(false);
+      const [ownerTab, setOwnerTab] = useState('overview');
+      const [cateringTab, setCateringTab] = useState('overview');
+      const [managerTab, setManagerTab] = useState('production');
+
+      if (publicMode) {
+        return <CustomerBookingPage onBackToOperator={() => setPublicMode(false)} />;
+      }
+
+      if (!currentUser) {
+        return <AuthScreen openPublicPortal={() => setPublicMode(true)} />;
+      }
+
+      if (currentUser.role === 'owner') {
+        const nav = [
+          { id: 'overview', label: 'Overview', icon: 'dashboard' },
+          { id: 'bookings', label: 'Bookings', icon: 'calendarCheck' },
+          { id: 'calendar', label: 'Venue Calendar', icon: 'calendar' },
+          { id: 'vendors', label: 'Vendors', icon: 'store' },
+          { id: 'inventory', label: 'Inventory', icon: 'package' },
+          { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
+          { id: 'reports', label: 'Financial Reports', icon: 'chart' },
+          { id: 'settings', label: 'Settings', icon: 'settings' },
+        ];
+        return (
+          <Layout navItems={nav} activeTab={ownerTab} setActiveTab={setOwnerTab} roleTitle="Banquet / Garden Owner" openPublicPortal={() => setPublicMode(true)}>
+            {ownerTab === 'overview' && <OwnerOverview setActiveTab={setOwnerTab} />}
+            {ownerTab === 'bookings' && <OwnerBookings />}
+            {ownerTab === 'calendar' && <OwnerCalendar />}
+            {ownerTab === 'vendors' && <VendorMarketplaceModule />}
+            {ownerTab === 'inventory' && <InventoryModule />}
+            {ownerTab === 'maintenance' && <OwnerMaintenance />}
+            {ownerTab === 'reports' && <AnalyticsReportModule />}
+            {ownerTab === 'settings' && <SettingsModule />}
+          </Layout>
+        );
+      }
+
+      if (currentUser.role === 'catering') {
+        const nav = [
+          { id: 'overview', label: 'Overview', icon: 'dashboard' },
+          { id: 'orders', label: 'Orders', icon: 'utensils' },
+          { id: 'menu', label: 'Menu Management', icon: 'book' },
+          { id: 'inventory', label: 'Ingredients & Inventory', icon: 'package' },
+          { id: 'calculator', label: 'Pricing Calculator', icon: 'calculator' },
+          { id: 'profitability', label: 'Profitability', icon: 'chart' },
+          { id: 'vendors', label: 'Vendor Connections', icon: 'store' },
+          { id: 'settings', label: 'Settings', icon: 'settings' },
+        ];
+        return (
+          <Layout navItems={nav} activeTab={cateringTab} setActiveTab={setCateringTab} roleTitle="Catering / Cafeteria Manager" openPublicPortal={() => setPublicMode(true)}>
+            {cateringTab === 'overview' && <CateringOverview setActiveTab={setCateringTab} />}
+            {cateringTab === 'orders' && <CateringOrders />}
+            {cateringTab === 'menu' && <CateringMenu />}
+            {cateringTab === 'inventory' && <InventoryModule />}
+            {cateringTab === 'calculator' && <CateringCalculator />}
+            {cateringTab === 'profitability' && <AnalyticsReportModule />}
+            {cateringTab === 'vendors' && <VendorMarketplaceModule />}
+            {cateringTab === 'settings' && <SettingsModule />}
+          </Layout>
+        );
+      }
+
+      const managerNav = [
+        { id: 'production', label: 'Event Production', icon: 'clipboard' },
+        { id: 'calendar', label: 'Venue Calendar', icon: 'calendar' },
+        { id: 'vendors', label: 'Vendor Marketplace', icon: 'store' },
+        { id: 'settings', label: 'Settings', icon: 'settings' },
+      ];
+      return (
+        <Layout navItems={managerNav} activeTab={managerTab} setActiveTab={setManagerTab} roleTitle="Event Manager" openPublicPortal={() => setPublicMode(true)}>
+          {managerTab === 'production' && <ManagerDashboard />}
+          {managerTab === 'calendar' && <OwnerCalendar />}
+          {managerTab === 'vendors' && <VendorMarketplaceModule />}
+          {managerTab === 'settings' && <SettingsModule />}
+        </Layout>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(
+      <ToastProvider>
+        <AuthProvider>
+          <DataProvider>
+            <MainApp />
+          </DataProvider>
+        </AuthProvider>
+      </ToastProvider>
+    );
+  </script>
+</body>
+</html>
